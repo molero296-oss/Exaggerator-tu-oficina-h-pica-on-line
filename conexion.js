@@ -107,5 +107,5 @@ draw=()=>{dibujar();$('foot').hidden=!adm;
  // el botón "Registrarme" del menú abre el registro, no el ingreso
  if(!perfil)for(const b of document.querySelectorAll('#nav button'))if(b.textContent.trim()=='Registrarme')b.onclick=()=>ir('registro');
  // sin sesión: dos botones separados arriba
- if(S.age&&!perfil)$('who').innerHTML='<div class="row"><button class="go" onclick="ir(\'entrar\')">Ingresar</button><button onclick="ir(\'registro\')">Registrarme</button></div>'};
+ if(S.age&&!perfil)$('who').innerHTML='<div class="row"><button class="go brillo" onclick="ir(\'entrar\')">Ingresar</button><button class="go brillo" onclick="ir(\'registro\')">Registrarme</button></div>'};
 draw();
