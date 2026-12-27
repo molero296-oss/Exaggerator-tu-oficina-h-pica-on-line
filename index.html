@@ -1,0 +1,126 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exaggerator, Tu Oficina Hípica On Line</title>
+<meta name="claude:search" content="Demo de una oficina hípica en línea con saldo ficticio. Permite registrarse, recargar, jugar puestos o caballo contra caballo entre jugadores y liquidar carreras con 5% de comisión. Diseño verde pista y amarillo.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3b2e;--card:#14503e;--ink:#f6f7f2;--mut:#b5cfc3;--sun:#ffd23f;--red:#e5484d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,sans-serif}
+main,header,nav{max-width:640px;margin:auto;padding:12px}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;margin:8px 0;line-height:1}h1{font-size:2.3rem}
+.tk{overflow:hidden;background:var(--sun);color:#10241d;font:800 1.25rem 'Barlow Condensed',sans-serif;white-space:nowrap;padding:6px 0}
+.tk span{display:inline-block;padding-left:100%;animation:m 12s linear infinite}@keyframes m{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.tk span{animation:none;padding:0 12px}}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,input,select{font:600 1rem Barlow,sans-serif;border-radius:8px;border:1px solid #3d7a65;padding:10px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.on,button.go{background:var(--sun);color:#10241d;border-color:var(--sun)}
+input,select{width:100%;margin:4px 0;background:#0a2e24}
+.big{display:block;width:100%;font:800 1.8rem 'Barlow Condensed',sans-serif;padding:26px;margin:10px 0;text-align:left;border-left:10px solid var(--sun)}
+.box{background:var(--card);border-radius:10px;padding:12px;margin:10px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}
+small,.m{color:var(--mut)}#msg{color:var(--sun);min-height:1.4em;font-weight:600}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px;background:#1b1d1f;color:#fff}th,td{border:1px solid #555;padding:6px;text-align:left}th:first-child{width:50%}
+td:first-child i{float:left;font:800 1.2rem Barlow,sans-serif;width:32px;height:40px;display:grid;place-items:center;border-radius:5px;margin-right:8px}td:first-child div{overflow:hidden}td small{display:block}
+.j{background:#78c4fc;color:#0a2233}.b{background:#f795aa;color:#3a0c17}td.j,td.b{padding:0;height:72px}td button{width:100%;min-height:72px;background:none;border:0;color:inherit;font-size:.9rem;padding:2px}td button b{display:block;font-size:1.15rem}
+.pic{display:block;position:relative;width:100%;padding:0;margin:12px 0;overflow:hidden;border:2px solid var(--sun)}.pic img{display:block;width:100%}
+.pic span{position:absolute;left:0;right:0;bottom:0;padding:28px 10px 10px;background:linear-gradient(transparent,#000d);color:var(--sun);font:800 clamp(1.5rem,7vw,2.4rem) 'Barlow Condensed',sans-serif;text-shadow:0 2px 4px #000}
+footer{text-align:center;padding:24px}#foot{opacity:.6;font-size:.8rem}
+.caja{display:flex;gap:10px;margin-top:8px}.money{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;padding:9px 16px;font:800 1.05rem 'Barlow Condensed',sans-serif;border-radius:6px;border:2px solid}
+.money::before{content:"";position:absolute;inset:3px;border:1px dashed currentColor;border-radius:3px;opacity:.6}.money::after{content:"$";position:absolute;right:-4px;top:-9px;font-size:2.8rem;opacity:.18}
+.money svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;animation:sube 1s ease-in-out infinite alternate}
+button.money.dep{background:linear-gradient(110deg,#1f7a46 30%,#6fdc95 50%,#1f7a46 70%) 0 0/250% 100%;color:#eaffee;border-color:#a8f0bd;animation:billete 3s linear infinite}
+button.money.ret{background:linear-gradient(110deg,#b8860b 30%,#ffe58a 50%,#b8860b 70%) 0 0/250% 100%;color:#1d1602;border-color:#fff0ae;animation:billete 3s linear infinite}
+@keyframes billete{from{background-position:180% 0}to{background-position:-80% 0}}@keyframes sube{to{transform:translateY(-3px)}}
+.duelo{font-size:1.15rem;margin:0 0 6px}.duelo .n,b .n{display:inline-grid;width:26px;height:30px;font-size:1.05rem;vertical-align:middle;margin:0 2px}
+@media(prefers-reduced-motion:reduce){button.money,.money svg{animation:none!important}}
+summary.h,button.h{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;background:#1b1d1f;color:#fff;border:1px solid #555;border-radius:8px;padding:8px;margin-top:2px}.h small{display:block}.h>span{flex:1}
+.n{flex:none;display:grid;place-items:center;width:34px;height:40px;border-radius:5px;font:800 1.3rem Barlow,sans-serif;border:1px solid #777}summary.h::after{content:"▼"}
+@media(prefers-reduced-motion:reduce){.money span,.money::after{animation:none}}
+.logo{display:flex;align-items:center;gap:10px;font-family:Oswald,sans-serif;font-size:clamp(1.5rem,6.5vw,2.2rem)}.logo svg{flex:none;width:46px;height:46px;padding:6px;border:2px solid var(--sun);border-radius:10px;fill:none;stroke:var(--sun);stroke-width:1.6;box-shadow:0 0 14px #ffd23f88}
+.logo span,.pic b{background:linear-gradient(100deg,#c9962b 20%,#ffe58a 40%,#fffbe0 50%,#ffe58a 60%,#c9962b 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:oro 3s linear infinite}
+@keyframes oro{from{background-position:100% 0}to{background-position:-150% 0}}
+nav .pill{display:flex;align-items:center;gap:7px;position:relative;border-radius:99px;padding:12px 16px}.pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .pill.on{background:linear-gradient(#ffe27a,#e0a91b);color:#10241d;box-shadow:0 0 18px #ffd23fcc}.pill sup{position:absolute;top:-8px;right:-4px;background:var(--sun);color:#10241d;border-radius:99px;padding:8px 6px;line-height:0}
+.brillo,.pic em{position:relative;box-shadow:0 0 8px #ffd23f55}.brillo::before,.pic em::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 35%,#fff8 50%,transparent 65%) no-repeat;background-size:250% 100%;animation:pasa 2.6s linear infinite;pointer-events:none}
+@keyframes pasa{from{background-position:180% 0}to{background-position:-80% 0}}
+.pic{border-radius:16px;box-shadow:0 0 18px #ffd23f77}.pic span{display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:none}.pic b{font:700 clamp(1.45rem,7.2vw,2.5rem)/1.2 Oswald,sans-serif;text-transform:uppercase;filter:drop-shadow(0 2px 2px #000)}
+.pic em{font:800 1.05rem 'Barlow Condensed',sans-serif;font-style:normal;text-transform:uppercase;color:#fff3bd;background:#7a6318dd;border:1px solid var(--sun);border-radius:7px;padding:4px 16px}
+@media(prefers-reduced-motion:reduce){.logo span,.pic b,.brillo::before,.pic em::before{animation:none}}
+#aviso{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--sun);color:#10241d;font-weight:600;padding:14px;border-radius:10px;box-shadow:0 4px 20px #000a}
+.espera{border-left:6px solid var(--sun)}.lista{border-left:6px solid #5ee08a}
+.chip .n{display:inline-grid;width:26px;height:30px;font-size:1.05rem;vertical-align:middle}
+textarea{width:100%;font:inherit;background:#0a2e24;color:var(--ink);border:1px solid #3d7a65;border-radius:8px;padding:10px}.tik{border:2px dashed var(--sun)}
+.dt{display:block;font-size:.74rem;line-height:1.35}.tik,.espera,.lista,#aviso{font-size:.84rem;line-height:1.35}.tik small{font-size:.74rem}.tik p{margin:6px 0}.duelo{font-size:1rem}#aviso{max-height:45vh;overflow:auto}#aviso .dt{color:#10241d}
+
+:root{--bg:#0b3522;--card:#124a32;--sun:#e8bd4e}
+.logo img{width:66px;height:auto}.logo div{font-family:Georgia,serif}.logo em{display:block;font:600 .8rem Barlow,sans-serif;color:var(--sun)}
+body::after{content:"";position:fixed;inset:0;background:url(img/bfe11fef.png) 0 0/96px repeat;opacity:.07;pointer-events:none;z-index:15}
+table{background:#10281c}th,td{border:0;border-bottom:1px solid #2d5a44}th:first-child{width:48%}th.j,th.b{background:none;color:#f3dfa6;text-align:center}
+td.j,td.b{background:none;padding:4px 3px;height:84px;color:#fff}
+td button{min-height:76px;border:2px solid var(--sun);border-radius:10px;background:#155c39}td.b button{background:#35260f}
+.pozo{display:flex;justify-content:space-between;gap:8px;border-bottom:3px solid var(--sun);padding:8px 0;font-weight:600}.pozo b{color:var(--sun);font-size:1.2rem}
+.row button.prox{background:var(--sun);color:#10241d;box-shadow:0 0 14px #e8bd4e88}.hb{font-size:.95rem;border:1px solid var(--sun);border-radius:6px;padding:5px 8px;margin:6px 0}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:18;flex-wrap:nowrap;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:#082a1c;border-top:2px solid var(--sun)}
+#bar[hidden]{display:none}#bar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:4px 0;font-size:.72rem;color:#d5e6dc}
+#bar svg{width:30px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body:has(#bar:not([hidden])){padding-bottom:78px}body:has(#bar:not([hidden])) #aviso{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+body,button,input,select,textarea,small,table,.money,.big{font-family:Inter,system-ui,sans-serif}
+h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:600;line-height:1.2}h2{font-size:1.35rem}h3{font-size:1.1rem}
+button,input,select{font-weight:500}.money,.n,td:first-child i{font-family:Inter,sans-serif;font-weight:600}#bar button{font-weight:400}
+header{flex-wrap:wrap;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #8a7a2e}
+header .logo{margin:0;flex-direction:column;gap:2px;font-size:1.05rem;text-align:center}header .logo img{width:84px;height:auto}
+#who{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.saldo{display:flex;align-items:center;gap:8px;border:1px solid #8a7a2e;border-radius:99px;padding:10px 16px;white-space:nowrap}
+.saldo svg,.yo svg{width:22px;height:22px;fill:none;stroke:var(--sun);stroke-width:1.8}
+.acc{display:flex;gap:10px;align-items:center}.rec{position:relative}
+.rec summary{list-style:none;cursor:pointer;background:var(--sun);color:#10241d;border-radius:99px;padding:10px 16px;font-weight:600;text-transform:uppercase}
+.rec summary::-webkit-details-marker{display:none}.rec i{font-style:normal;display:inline-block}.rec[open] i{transform:rotate(180deg)}
+.rec>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:100%;background:#0a2e24;border:1px solid var(--sun);border-radius:12px;padding:6px;display:grid;gap:6px}
+header>small,header>#msg{width:100%;text-align:center;font-size:.7rem;min-height:0}
+.yo{border-radius:50%;width:44px;height:44px;padding:0;display:grid;place-items:center}
+header{flex-wrap:wrap}header .logo{width:126px}header .logo span{font-size:1rem}header .logo em{font-size:.58rem}header .logo img{width:78px}#who{flex:1;min-width:0}.saldo{font-size:.85rem;padding:8px 10px;gap:5px}.rec summary{font-size:.85rem;padding:10px 12px;white-space:nowrap}
+nav#nav{gap:8px 7px;padding:10px 12px}
+nav#nav .pill{font-size:.8rem;padding:7px 11px;gap:5px;min-height:34px}nav#nav .pill svg{width:15px;height:15px}
+.saldo{font-size:.78rem;padding:6px 10px}.saldo svg{width:17px;height:17px}
+.rec summary{font-size:.74rem;padding:7px 12px}.rec>div button{font-size:.8rem;padding:7px 14px}
+.yo{width:34px;height:34px}.yo svg{width:17px;height:17px}.acc{gap:7px}#who{gap:7px}
+header .logo img{width:68px}header .logo span{font-size:.9rem}header .logo em{font-size:.52rem}header{padding-top:8px;padding-bottom:6px}
+#app>.pill{font-size:.78rem;padding:7px 12px;min-height:0}
+.pic em{font-size:.75rem!important;padding:4px 12px!important}.pic b{font-size:clamp(1.1rem,5.4vw,1.55rem);white-space:nowrap}
+.gac{display:grid;grid-template-columns:20px 1.4fr 1fr 1fr;gap:4px;align-items:center;font-size:.75rem;margin:8px 0}.gac input{font-size:.8rem;padding:6px;margin:0;min-width:0}
+/* pantalla de carrera compacta */
+body.juego #nav,body.juego header>small,body.juego header .logo em{display:none}
+body.juego header{padding:4px 12px}body.juego header .logo img{width:40px}body.juego header .logo span{font-size:.75rem}
+body.juego #who{flex-direction:row;justify-content:flex-end;align-items:center;gap:5px}body.juego .saldo{font-size:.7rem;padding:5px 7px}body.juego .saldo svg{display:none}body.juego .rec summary{font-size:.65rem;padding:6px 8px}body.juego .yo{display:none}
+body.juego #app{padding-top:4px}body.juego #app>button:first-child{font-size:.72rem;padding:4px 10px}
+body.juego h2{font-size:1rem;margin:4px 0}body.juego #app>p,body.juego #app>small{font-size:.72rem;margin:2px 0}
+body.juego .pozo{margin:4px 0;font-size:.8rem}
+body.juego table{margin-top:2px}body.juego th{padding:3px 6px;font-size:.75rem}body.juego td{padding:2px 5px;font-size:.78rem;line-height:1.2}
+body.juego td.j,body.juego td.b{height:44px;padding:0}body.juego td button{min-height:40px;font-size:.68rem;line-height:1.15}body.juego td button b{font-size:.85rem}
+body.juego td:first-child i{width:22px;height:28px;font-size:.85rem;margin-right:6px}body.juego td small{font-size:.62rem;line-height:1.2}
+body.juego summary.h,body.juego button.h{padding:3px 6px;gap:7px;font-size:.78rem}body.juego .h small{font-size:.62rem;line-height:1.2}body.juego .h .n{width:24px;height:28px;font-size:.9rem}
+body.juego .box{padding:8px;margin:6px 0}body.juego .box h2{margin:2px 0}body.juego .box input{padding:6px}
+body[data-v=pistas] #app>p,body[data-v=pistas] #app>small{font-size:.7rem}
+body[data-v=pistas] .box{padding:5px 8px;margin:5px 0}body[data-v=pistas] .box h3{font-size:.85rem;margin:0 0 4px}
+body[data-v=pistas] .box button{font-size:.78rem;padding:5px 4px;min-height:0}
+body.juego .duelo{font-size:.82rem;margin:0 0 2px}body.juego .duelo+.dt{display:none}body.juego .duelo .n{width:19px;height:22px;font-size:.78rem}
+body.juego .box .dt{display:block;font-size:.62rem;line-height:1.3}
+body.juego .box .row{margin-top:4px;gap:5px}body.juego .box .row input,body.juego .box .row button{font-size:.75rem;padding:5px 8px;margin:0;min-height:0}
+body.juego .box>button{font-size:.8rem;padding:6px 10px}
+#bar button{font-size:.64rem;white-space:nowrap}#bar svg{width:24px;height:20px}
+/* boletos, historial, cuenta, reglas y admin compactos */
+body[data-v=mis] #app,body[data-v=his] #app,body[data-v=cuenta] #app,body[data-v=como] #app,body[data-v=ofi] #app{zoom:.74}
+body:not([data-v=home]) nav#nav{zoom:.88;padding-top:6px;padding-bottom:4px;gap:5px}
+body:not([data-v=home]) header{padding-top:4px;padding-bottom:4px}body:not([data-v=home]) header .logo img{width:44px}body:not([data-v=home]) header .logo em{display:none}
+#app .tik{padding:7px 10px;margin:6px 0;font-size:.9rem;line-height:1.3}
+#app .tik .hb{padding:3px 8px;margin:3px 0;font-size:.85rem}#app .tik .hb small{margin-left:8px}#app .tik .hb br{display:none}
+#app .tik .chip{font-size:.85rem}#app .tik p{margin:3px 0}#app .tik button{font-size:.8rem;padding:4px 10px}
+body:not([data-v=home]) header>small{display:none}body:not([data-v=home]) #who{flex-direction:row;justify-content:flex-end;align-items:center;gap:5px}body:not([data-v=home]) .saldo{font-size:.7rem;padding:5px 7px}body:not([data-v=home]) .saldo svg,body:not([data-v=home]) .yo{display:none}body:not([data-v=home]) .rec summary{font-size:.65rem;padding:6px 8px}body:not([data-v=home]) header .logo span{font-size:.75rem}
+body:not([data-v=home]):not([data-v=ofi]) nav#nav{display:none}
+</style></head><body>
+<header><h1 class="logo"><img src="img/bfe11fef.png" alt=""><div><span>Exaggerator</span><em>Tu Oficina Hípica On Line</em></div></h1><div id="who"></div><div id="msg" role="status"></div></header>
+<nav id="nav"></nav><main id="app"></main><nav id="bar" hidden></nav><div id="aviso" role="alert" hidden onclick="this.hidden=true"></div><footer><button id="foot" aria-label="Administrador" onclick="go('ofi')">admin</button></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="conexion.js"></script></body></html>

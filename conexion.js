@@ -1,0 +1,96 @@
+// Conecta el diseño con Supabase: todo el dinero se calcula en el servidor
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let perfil=null,carr={},ultimo='';
+const vacio=()=>({u:{},me:null,bets:[],req:[],races:{},prog:{},house:0,id:1,age:localStorage.getItem('exg-edad')?1:0});
+S=vacio();
+save=()=>{if(S.age)localStorage.setItem('exg-edad','1')};
+seed=()=>{};vence=()=>0;
+const error=e=>{say(e.message);aviso(esc(e.message))};
+async function rpc(fn,args,ok){const r=await db.rpc(fn,args);if(r.error){error(r.error);return false}await traer(true);if(ok)say(ok);return true}
+
+async function leer(t){const r=await db.from(t).select('*').order('id').limit(1000);if(r.error)throw r.error;return r.data}
+// lee las filas más nuevas primero para no perder las recientes
+async function recientes(t){const r=await db.from(t).select('*').order('id',{ascending:false}).limit(1000);if(r.error)throw r.error;return r.data.reverse()}
+async function traer(forzar){
+ const {data:{session}}=await db.auth.getSession(),yo=session&&session.user.id;
+ let c=[],o=[],a=[],p=[],s=[];
+ if(yo)try{[c,o,a,p,s]=await Promise.all([recientes('carreras'),leer('ofertas'),recientes('apuestas'),leer('perfiles'),recientes('solicitudes')])}catch(e){return error(e)}
+ const firmaDatos=JSON.stringify([yo,c,o,a,p,s]);if(!forzar&&firmaDatos==ultimo)return;ultimo=firmaDatos;
+ const n=vacio();n.me=yo||null;carr={};
+ for(const x of p)n.u[x.id]={n:x.nombre+' '+x.apellido,ci:x.cedula,t:x.telefono,s:+x.saldo};
+ perfil=p.find(x=>x.id==yo)||null;adm=!!(perfil&&perfil.es_admin);
+ const porId={},usadas={};
+ for(const x of [...c].reverse()){const t=T.indexOf(x.hipodromo);if(t<0)continue;
+  let k=t+'-'+x.numero;if(usadas[k])k+='-'+x.id;usadas[k]=1;porId[x.id]=k;carr[k]=x;
+  const d=new Date(x.salida);
+  n.prog[k]={fecha:d.toLocaleDateString('en-CA'),hora:d.toTimeString().slice(0,5),h:x.caballos,ret:x.retirados,oculta:x.oculta};
+  if(x.estado!='abierta')n.races[k]=x.estado=='anulada'?'Anulada':x.llegada.map(g=>g.join('=')).join('-')}
+ const otro=id=>{if(id&&!n.u[id])n.u[id]={n:'Otro jugador',s:0};return id};
+ const poner=(x,u,v)=>{const k=porId[x.carrera];if(!k)return;const d=n.prog[k],t=+k.split('-')[0];
+  n.bets.push({id:x.id,k,m:x.tipo,h:x.caballo,h2:x.caballo2,p:x.modalidad,a:+x.monto,lado:x.lado=='banquea'?'da':'juega',u:otro(u),v:otro(v),st:x.estado||'abierta',
+   win:x.ganador,pago:+x.pago,vuelve:+x.devuelto,com:+x.comision||0,nini:x.estado=='devuelta'&&v?1:0,res:carr[k].llegada?n.races[k]:null,
+   race:{t,r:+k.split('-')[1]},tk:{f:x.creada||Date.now(),fecha:d.fecha,hora:d.hora,c1:d.h[x.caballo-1],c2:x.caballo2?d.h[x.caballo2-1]:null}})};
+ for(const x of a)poner(x,x.usuario,x.contrario);
+ const ids=new Set(a.map(x=>x.id));
+ for(const x of o)if(!ids.has(x.id))poner(x,x.es_mia?yo:'otro',null);
+ n.house=n.bets.reduce((t,b)=>t+b.com,0);
+ n.req=s.filter(x=>x.estado=='pendiente').map(x=>{const q=n.u[x.usuario]||{};return {id:x.id,u:otro(x.usuario),a:+x.monto,tipo:x.tipo=='recarga'?'Recarga':'Retiro',
+  ref:`${x.banco}. Teléfono ${q.t}, cédula ${q.ci}${x.referencia?'. Ref. '+x.referencia:''}`}});
+ // aviso cuando emparejan una jugada mía
+ const llave='exg-vistas-'+yo,antes=localStorage.getItem(llave),casadas=n.bets.filter(b=>b.u==yo&&b.st=='casada');
+ if(antes)for(const b of casadas)if(!JSON.parse(antes).includes(b.id))b.aviso=1;
+ if(yo)localStorage.setItem(llave,JSON.stringify(casadas.map(b=>b.id)));
+ const escribiendo=['INPUT','SELECT','TEXTAREA'].includes((document.activeElement||{}).tagName)||[...document.querySelectorAll('#app input')].some(i=>i.value!=i.defaultValue);
+ S=n;if(forzar||!escribiendo)draw()}
+
+// cuentas
+const cuentaBase=P.cuenta,ofiBase=P.ofi;
+P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):`<div class="box"><h2>Entrar</h2><input id="em" type="email" placeholder="Correo"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Entrar</button></div>
+<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="re" type="email" placeholder="Correo"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
+P.ofi=()=>adm?ofiBase():'<div class="box"><h2>Administrador</h2><p>Entra con la cuenta de administrador.</p></div>';
+async function entrar(){const r=await db.auth.signInWithPassword({email:V('em'),password:V('cl1')});if(r.error)return error(r.error);await traer(true);go('home')}
+reg=async()=>{const nombre=V('rn'),apellido=V('ra'),cedula=V('rc').replace(/\D/g,''),telefono=V('rt').replace(/\D/g,''),password=V('rp');
+ if(!nombre||!apellido||!/^\d{6,9}$/.test(cedula)||!/^04\d{9}$/.test(telefono)||password.length<8)return say('Revisa nombre, apellido, cédula, teléfono y contraseña de 8 o más.');
+ const r=await db.auth.signUp({email:V('re'),password,options:{data:{nombre,apellido,cedula,telefono,mayor:'true'}}});
+ if(r.error)return error(r.error);if(!r.data.session)return say('Revisa tu correo para confirmar la cuenta.');await traer(true);go('home')};
+async function salir(){await db.auth.signOut();await traer(true);go('home')}
+
+async function avisarTelegram(){const {data:{session}}=await db.auth.getSession();
+ if(session)fetch('/api/telegram',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}}).catch(()=>{})}
+
+// jugadas
+const enviar_=(tipo,h,h2,mod,lado,monto)=>rpc('publicar',{p_carrera:carr[rk(race)].id,p_tipo:tipo,p_caballo:h,p_caballo2:h2,p_modalidad:mod,p_lado:lado=='da'?'banquea':lado,p_monto:monto},'Jugada recibida.');
+publicar=()=>{if(!me())return go('cuenta');const c=mode=='c';enviar_(mode,c?ca:sel.h,c?cb:null,c?null:+V('x'),c?'juega':sel.col,Math.round(+V('st')*100))};
+tomar=p=>{if(!me())return go('cuenta');const tot=suma(de(sel.h,sel.col).filter(b=>b.st=='abierta'&&b.p==p&&b.u!=S.me)),q=Math.round(+V('q'+p)*100);
+ if(!(q>=Math.min(100000,tot))||q>tot)return say('Puedes apostar hasta '+bs(tot)+'.');enviar_('p',sel.h,null,p,sel.col,q)};
+aceptar=id=>{if(!me())return go('cuenta');rpc('aceptar',{p_id:id,p_monto:Math.round(+V('q'+id)*100)},'Emparejada.')};
+borrar=id=>rpc('eliminar_apuesta',{p_id:id},'Apuesta eliminada.');
+recargar=()=>{const tel=V('tel').replace(/\D/g,''),ref=V('ref'),b=V('bco'),m=Math.round(+V('amt')*100);
+ if(!b||!/^\d{6}$/.test(ref))return say('Elige el banco y escribe los 6 números de referencia.');
+ rpc('pedir_recarga',{p_monto:m,p_banco:`Desde ${b} a ${PM[pm][0]}`,p_telefono:tel,p_referencia:ref},'Recarga enviada. Espera la aprobación.').then(ok=>ok&&avisarTelegram())};
+retirar=()=>{const b=V('bco2');if(!b)return say('Elige el banco.');rpc('pedir_retiro',{p_monto:Math.round(+V('ret')*100),p_banco:b},'Retiro enviado.').then(ok=>ok&&avisarTelegram())};
+
+// administrador
+resolver=(id,ok)=>rpc('resolver',{p_id:id,p_aprobar:!!ok},'Listo.');
+const guardar=(c,salida,caballos,id)=>rpc('guardar_carrera',{p_id:id,p_hipodromo:c.hipodromo,p_numero:c.numero,p_salida:salida,p_caballos:caballos},'Carrera guardada.');
+cargar=()=>{const t=+V('ct'),r=+V('cr'),f=V('cf'),h=V('ch'),lista=[];
+ for(let i=0;i<14;i++){const c=['n','j','e'].map(x=>V(x+i).replace(/[<>&"]/g,''));if(c[0]){if(lista.length!=i)return say('No dejes números vacíos en el medio.');lista.push(c)}}
+ if(!f||!h||lista.length<2)return say('Indica fecha, hora y al menos 2 caballos.');
+ const c=carr[t+'-'+r],sigue=c&&c.estado=='abierta'&&new Date(c.salida)>new Date();
+ guardar({hipodromo:T[t],numero:r},new Date(f+'T'+h).toISOString(),lista,sigue?c.id:null)};
+mover=min=>{const c=carr[V('ht')+'-'+V('hr')];if(!c||c.estado!='abierta')return say('Esa carrera no está abierta.');
+ let d=new Date(c.salida);if(min)d=new Date(+d+min*60000);else{if(!V('hh'))return say('Indica la hora.');const [H_,M_]=V('hh').split(':');d.setHours(+H_,+M_,0,0)}
+ guardar(c,d.toISOString(),c.caballos,c.id)};
+let seguro='';
+const confirmar=(x,t)=>{if(seguro==x){seguro='';return true}seguro=x;say(t);aviso(t);return false};
+eliminar=async k=>{const c=carr[k];if(!c||!confirmar('e'+k,'Toca Eliminar otra vez. Las jugadas activas se devuelven.'))return;
+ if(c.estado=='abierta'&&!await rpc('anular_carrera',{p_carrera:c.id}))return;rpc('ocultar_carrera',{p_carrera:c.id},'Carrera eliminada.')};
+quitar=()=>eliminar(V('ht')+'-'+V('hr'));
+retirarCab=()=>{const c=carr[V('ct')+'-'+V('cr')],n=+V('cn');if(!c)return say('Esa carrera no está cargada.');
+ if(confirmar('r'+c.id+n,'Toca Retirar otra vez para confirmar el retiro del '+n+'.'))rpc('retirar_caballo',{p_carrera:c.id,p_caballo:n},'Caballo retirado.')};
+liquidar=(k,tipo)=>{const c=carr[k];if(!tipo){if(confirmar('a'+k,'Toca Anular otra vez para confirmar.'))rpc('anular_carrera',{p_carrera:c.id},'Carrera anulada.');return}
+ const t=V('orden').replace(/\s/g,'');if(!/^\d+([-=]\d+)*$/.test(t))return say('Escribe la llegada así: 3-1-5=2');
+ if(confirmar(k+t,'Llegada '+t+'. Toca Pagar otra vez para confirmar.'))rpc('pagar_carrera',{p_carrera:c.id,p_llegada:t.split('-').map(g=>g.split('=').map(Number))},'Carrera pagada.')};
+
+db.auth.onAuthStateChange(()=>setTimeout(()=>traer(true),0));
+draw();setInterval(()=>traer(false),5000);
