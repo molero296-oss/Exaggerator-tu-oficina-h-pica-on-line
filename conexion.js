@@ -41,7 +41,7 @@ async function traer(forzar){
  if(antes)for(const b of casadas)if(!JSON.parse(antes).includes(b.id))b.aviso=1;
  if(yo)localStorage.setItem(llave,JSON.stringify(casadas.map(b=>b.id)));
  const escribiendo=['INPUT','SELECT','TEXTAREA'].includes((document.activeElement||{}).tagName)||[...document.querySelectorAll('#app input')].some(i=>i.value!=i.defaultValue);
- S=n;if(forzar||!escribiendo)draw()}
+ S=n;if(forzar||!escribiendo)draw();else ultimo=''}
 
 // cuentas: el cliente usa cédula y contraseña. Supabase exige un correo, así que se arma uno interno que no recibe mensajes.
 // No cambies DOMINIO después de tener clientes.
@@ -98,8 +98,13 @@ liquidar=(k,tipo)=>{const c=carr[k];if(!tipo){if(confirmar('a'+k,'Toca Anular ot
  const t=V('orden').replace(/\s/g,'');if(!/^\d+([-=]\d+)*$/.test(t))return say('Escribe la llegada así: 3-1-5=2');
  if(confirmar(k+t,'Llegada '+t+'. Toca Pagar otra vez para confirmar.'))rpc('pagar_carrera',{p_carrera:c.id,p_llegada:t.split('-').map(g=>g.split('=').map(Number))},'Carrera pagada.')};
 
-db.auth.onAuthStateChange(()=>setTimeout(()=>traer(true),0));
-draw();setInterval(()=>traer(false),5000);
+db.auth.onAuthStateChange(()=>setTimeout(()=>traer(false),0));
+// mientras el cliente escribe no se consulta ni se anima nada, para que no se trabe el teclado
+const tecleando=()=>['INPUT','TEXTAREA','SELECT'].includes((document.activeElement||{}).tagName);
+const quieto=document.createElement('style');
+quieto.textContent='body:has(input:focus)::after{display:none}body:has(input:focus) *,body:has(input:focus) *::before,body:has(input:focus) *::after{animation:none!important}';
+document.head.appendChild(quieto);
+draw();setInterval(()=>{if(!tecleando()&&!document.hidden)traer(false)},5000);
 
 // botón admin al pie: solo aparece en la cuenta de administrador
 const dibujar=draw;
