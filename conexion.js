@@ -5,7 +5,8 @@ const vacio=()=>({u:{},me:null,bets:[],req:[],races:{},prog:{},house:0,id:1,age:
 S=vacio();
 save=()=>{if(S.age)localStorage.setItem('exg-edad','1')};
 seed=()=>{};vence=()=>0;
-const error=e=>{say(e.message);aviso(esc(e.message))};
+const error=e=>{const m=/una_por_hora/.test(e.message)?'Ya hay una carrera a esa hora en ese hipódromo.':e.message;say(m);aviso(esc(m))};
+let guardando=false;
 async function rpc(fn,args,ok){const r=await db.rpc(fn,args);if(r.error){error(r.error);return false}await traer(true);if(ok)say(ok);return true}
 
 async function leer(t){const r=await db.from(t).select('*').order('id').limit(1000);if(r.error)throw r.error;return r.data}
@@ -50,10 +51,7 @@ const correo=ced=>ced+'@'+DOMINIO;
 const cuentaBase=P.cuenta,ofiBase=P.ofi;
 let modo='entrar';
 const ir=m=>{modo=m;go('cuenta')};
-// Algunos teléfonos abren un "teclado seguro" que se traba en las casillas de clave.
-// Se usa una casilla de texto con los caracteres ocultos; si el navegador no puede ocultarlos, queda como clave normal.
-const CLAVE=window.CSS&&CSS.supports('-webkit-text-security','disc')?'type="text" style="-webkit-text-security:disc" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"':'type="password"';
-P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):modo=='entrar'?`<div class="box"><h2>Ingresar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" ${CLAVE} placeholder="Contraseña"><button class="go" onclick="entrar()">Ingresar</button></div>`:`<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" ${CLAVE} placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
+P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):modo=='entrar'?`<div class="box"><h2>Ingresar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Ingresar</button></div>`:`<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
 P.ofi=()=>adm?ofiBase():'<div class="box"><h2>Administrador</h2><p>Entra con la cuenta de administrador.</p></div>';
 async function entrar(){const r=await db.auth.signInWithPassword({email:correo(V('em').replace(/\D/g,'')),password:V('cl1')});if(r.error)return say('Cédula o contraseña incorrecta.');await traer(true);go('home')}
 reg=async()=>{const nombre=V('rn'),apellido=V('ra'),cedula=V('rc').replace(/\D/g,''),telefono=V('rt').replace(/\D/g,''),password=V('rp');
@@ -86,7 +84,10 @@ cargar=()=>{const t=+V('ct'),r=+V('cr'),f=V('cf'),h=V('ch'),lista=[];
  const c=carr[t+'-'+r],sigue=c&&c.estado=='abierta'&&new Date(c.salida)>new Date();
  const dist=V('cd'),sup=V('cs');
  if(!(+dist>0)||!sup)return say('Indica la distancia y la superficie.');
- db.rpc('guardar_carrera',{p_id:sigue?c.id:null,p_hipodromo:T[t],p_numero:r,p_salida:new Date(f+'T'+h).toISOString(),p_caballos:lista}).then(g=>g.error?error(g.error):rpc('poner_pista',{p_carrera:g.data,p_pista:dist+' mts '+sup.toLowerCase()},'Carrera guardada.'))};
+ const salida=+new Date(f+'T'+h);
+ if(Object.values(carr).some(x=>x.estado=='abierta'&&x.hipodromo==T[t]&&+new Date(x.salida)==salida&&!(sigue&&x.id==c.id)))return say('Ya hay una carrera a esa hora en ese hipódromo.');
+ if(guardando)return;guardando=true;
+ db.rpc('guardar_carrera',{p_id:sigue?c.id:null,p_hipodromo:T[t],p_numero:r,p_salida:new Date(f+'T'+h).toISOString(),p_caballos:lista}).then(g=>g.error?error(g.error):rpc('poner_pista',{p_carrera:g.data,p_pista:dist+' mts '+sup.toLowerCase()},'Carrera guardada.')).finally(()=>guardando=false)};
 mover=min=>{const c=carr[V('ht')+'-'+V('hr')];if(!c||c.estado!='abierta')return say('Esa carrera no está abierta.');
  let d=new Date(c.salida);if(min)d=new Date(+d+min*60000);else{if(!V('hh'))return say('Indica la hora.');const [H_,M_]=V('hh').split(':');d.setHours(+H_,+M_,0,0)}
  guardar(c,d.toISOString(),c.caballos,c.id)};
@@ -119,25 +120,3 @@ draw=()=>{dibujar();$('foot').hidden=!adm;
  if(S.age&&!perfil)$('who').innerHTML='<div class="row"><button class="go brillo" onclick="ir(\'entrar\')">Ingresar</button><button class="go brillo" onclick="ir(\'registro\')">Registrarme</button></div>'};
 draw();
 
-// Teclado propio para teléfonos: no depende del teclado del equipo
-if(matchMedia('(pointer:coarse)').matches){
- const panel=document.createElement('div');panel.id='teclas';panel.hidden=true;document.body.appendChild(panel);
- const css=document.createElement('style');
- css.textContent='#teclas{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#071f18;border-top:2px solid var(--sun);padding:6px 4px calc(8px + env(safe-area-inset-bottom,0px))}#teclas div{display:flex;gap:4px;margin-top:4px}#teclas button{flex:1;min-width:0;padding:11px 0;font-size:1.15rem}body.tecleo{padding-bottom:320px}';
- document.head.appendChild(css);
- let campo=null,mayus=false;
- const NUM=['123','456','789',['⌫','0','Listo']];
- const LETRAS=['1234567890','qwertyuiop','asdfghjklñ',['⇧',...'zxcvbnm','⌫'],['.','-','=','_','@','#',' ','Listo']];
- const preparar=()=>document.querySelectorAll('#app input:not([type=date]):not([type=time]):not([type=file])').forEach(i=>{
-  if(!i.dataset.teclado){i.dataset.teclado=i.type=='number'||['numeric','tel'].includes(i.inputMode)?'num':'abc';i.inputMode='none'}});
- new MutationObserver(preparar).observe($('app'),{childList:true,subtree:true});preparar();
- function pintar(){panel.innerHTML=(campo.dataset.teclado=='num'?NUM:LETRAS).map(f=>'<div>'+[...f].map(t=>{const v=mayus&&t.length==1?t.toUpperCase():t;return `<button type="button" data-t="${v}">${v==' '?'␣':v}</button>`}).join('')+'</div>').join('')}
- panel.addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('button');if(!b||!campo)return;const t=b.dataset.t;
-  if(t=='Listo')return campo.blur();
-  if(t=='⇧'){mayus=!mayus;return pintar()}
-  if(t=='⌫')campo.value=campo.value.slice(0,-1);
-  else if(campo.maxLength<0||campo.value.length<campo.maxLength)campo.value+=t;
-  campo.dispatchEvent(new Event('input',{bubbles:true}));if(mayus&&t!='⌫'){mayus=false;pintar()}});
- document.addEventListener('focusin',e=>{if(!e.target.dataset||!e.target.dataset.teclado)return;campo=e.target;mayus=false;pintar();panel.hidden=false;document.body.classList.add('tecleo');campo.scrollIntoView({block:'center'})});
- document.addEventListener('focusout',()=>setTimeout(()=>{if(!(document.activeElement.dataset||{}).teclado){panel.hidden=true;campo=null;document.body.classList.remove('tecleo')}},50));
-}
