@@ -69,7 +69,7 @@ async function avisarTelegram(){const {data:{session}}=await db.auth.getSession(
 const enviar_=(tipo,h,h2,mod,lado,monto)=>rpc('publicar',{p_carrera:carr[rk(race)].id,p_tipo:tipo,p_caballo:h,p_caballo2:h2,p_modalidad:mod,p_lado:lado=='da'?'banquea':lado,p_monto:monto},'Jugada recibida.');
 publicar=()=>{if(!me())return go('cuenta');const c=mode=='c';enviar_(mode,c?ca:sel.h,c?cb:null,c?null:+V('x'),c?'juega':sel.col,Math.round(+V('st')*100))};
 tomar=p=>{if(!me())return go('cuenta');const tot=suma(de(sel.h,sel.col).filter(b=>b.st=='abierta'&&b.p==p&&b.u!=S.me)),q=Math.round(+V('q'+p)*100);
- if(!(q>=Math.min(100000,tot))||q>tot)return say('Puedes apostar hasta '+bs(tot)+'.');enviar_('p',sel.h,null,p,sel.col,q)};
+ if(!(q>=Math.min(100000,tot)))return say('La entrada mínima es 1.000 Bs.');enviar_('p',sel.h,null,p,sel.col,q)};
 aceptar=id=>{if(!me())return go('cuenta');rpc('aceptar',{p_id:id,p_monto:Math.round(+V('q'+id)*100)},'Emparejada.')};
 borrar=id=>rpc('eliminar_apuesta',{p_id:id},'Apuesta eliminada.');
 recargar=()=>{const tel=V('tel').replace(/\D/g,''),ref=V('ref'),b=V('bco'),m=Math.round(+V('amt')*100);
@@ -112,8 +112,32 @@ draw();setInterval(()=>{if(!tecleando()&&!document.hidden)traer(false)},5000);
 // botón admin al pie: solo aparece en la cuenta de administrador
 const dibujar=draw;
 draw=()=>{dibujar();$('foot').hidden=!adm;
+ if($('orden'))$('orden').placeholder='Primeros 5, ej: 3-1-5-2-4';
  // el botón "Registrarme" del menú abre el registro, no el ingreso
  if(!perfil)for(const b of document.querySelectorAll('#nav button'))if(b.textContent.trim()=='Registrarme')b.onclick=()=>ir('registro');
  // sin sesión: dos botones separados arriba
  if(S.age&&!perfil)$('who').innerHTML='<div class="row"><button class="go brillo" onclick="ir(\'entrar\')">Ingresar</button><button class="go brillo" onclick="ir(\'registro\')">Registrarme</button></div>'};
 draw();
+
+// Teclado propio para teléfonos: no depende del teclado del equipo
+if(matchMedia('(pointer:coarse)').matches){
+ const panel=document.createElement('div');panel.id='teclas';panel.hidden=true;document.body.appendChild(panel);
+ const css=document.createElement('style');
+ css.textContent='#teclas{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#071f18;border-top:2px solid var(--sun);padding:6px 4px calc(8px + env(safe-area-inset-bottom,0px))}#teclas div{display:flex;gap:4px;margin-top:4px}#teclas button{flex:1;min-width:0;padding:11px 0;font-size:1.15rem}body.tecleo{padding-bottom:320px}';
+ document.head.appendChild(css);
+ let campo=null,mayus=false;
+ const NUM=['123','456','789',['⌫','0','Listo']];
+ const LETRAS=['1234567890','qwertyuiop','asdfghjklñ',['⇧',...'zxcvbnm','⌫'],['.','-','=','_','@','#',' ','Listo']];
+ const preparar=()=>document.querySelectorAll('#app input:not([type=date]):not([type=time]):not([type=file])').forEach(i=>{
+  if(!i.dataset.teclado){i.dataset.teclado=i.type=='number'||['numeric','tel'].includes(i.inputMode)?'num':'abc';i.inputMode='none'}});
+ new MutationObserver(preparar).observe($('app'),{childList:true,subtree:true});preparar();
+ function pintar(){panel.innerHTML=(campo.dataset.teclado=='num'?NUM:LETRAS).map(f=>'<div>'+[...f].map(t=>{const v=mayus&&t.length==1?t.toUpperCase():t;return `<button type="button" data-t="${v}">${v==' '?'␣':v}</button>`}).join('')+'</div>').join('')}
+ panel.addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('button');if(!b||!campo)return;const t=b.dataset.t;
+  if(t=='Listo')return campo.blur();
+  if(t=='⇧'){mayus=!mayus;return pintar()}
+  if(t=='⌫')campo.value=campo.value.slice(0,-1);
+  else if(campo.maxLength<0||campo.value.length<campo.maxLength)campo.value+=t;
+  campo.dispatchEvent(new Event('input',{bubbles:true}));if(mayus&&t!='⌫'){mayus=false;pintar()}});
+ document.addEventListener('focusin',e=>{if(!e.target.dataset||!e.target.dataset.teclado)return;campo=e.target;mayus=false;pintar();panel.hidden=false;document.body.classList.add('tecleo');campo.scrollIntoView({block:'center'})});
+ document.addEventListener('focusout',()=>setTimeout(()=>{if(!(document.activeElement.dataset||{}).teclado){panel.hidden=true;campo=null;document.body.classList.remove('tecleo')}},50));
+}
