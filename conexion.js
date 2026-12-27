@@ -43,16 +43,19 @@ async function traer(forzar){
  const escribiendo=['INPUT','SELECT','TEXTAREA'].includes((document.activeElement||{}).tagName)||[...document.querySelectorAll('#app input')].some(i=>i.value!=i.defaultValue);
  S=n;if(forzar||!escribiendo)draw()}
 
-// cuentas
+// cuentas: el cliente usa cédula y contraseña. Supabase exige un correo, así que se arma uno interno que no recibe mensajes.
+// No cambies DOMINIO después de tener clientes.
+const DOMINIO='exaggerator.vercel.app';
+const correo=ced=>ced+'@'+DOMINIO;
 const cuentaBase=P.cuenta,ofiBase=P.ofi;
-P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):`<div class="box"><h2>Entrar</h2><input id="em" type="email" placeholder="Correo"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Entrar</button></div>
-<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="re" type="email" placeholder="Correo"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
+P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):`<div class="box"><h2>Entrar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Entrar</button></div>
+<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
 P.ofi=()=>adm?ofiBase():'<div class="box"><h2>Administrador</h2><p>Entra con la cuenta de administrador.</p></div>';
-async function entrar(){const r=await db.auth.signInWithPassword({email:V('em'),password:V('cl1')});if(r.error)return error(r.error);await traer(true);go('home')}
+async function entrar(){const r=await db.auth.signInWithPassword({email:correo(V('em').replace(/\D/g,'')),password:V('cl1')});if(r.error)return say('Cédula o contraseña incorrecta.');await traer(true);go('home')}
 reg=async()=>{const nombre=V('rn'),apellido=V('ra'),cedula=V('rc').replace(/\D/g,''),telefono=V('rt').replace(/\D/g,''),password=V('rp');
  if(!nombre||!apellido||!/^\d{6,9}$/.test(cedula)||!/^04\d{9}$/.test(telefono)||password.length<8)return say('Revisa nombre, apellido, cédula, teléfono y contraseña de 8 o más.');
- const r=await db.auth.signUp({email:V('re'),password,options:{data:{nombre,apellido,cedula,telefono,mayor:'true'}}});
- if(r.error)return error(r.error);if(!r.data.session)return say('Revisa tu correo para confirmar la cuenta.');await traer(true);go('home')};
+ const r=await db.auth.signUp({email:correo(cedula),password,options:{data:{nombre,apellido,cedula,telefono,mayor:'true'}}});
+ if(r.error)return error(r.error);if(!r.data.session)return say('Falta apagar Confirm email en Supabase.');await traer(true);go('home')};
 async function salir(){await db.auth.signOut();await traer(true);go('home')}
 
 async function avisarTelegram(){const {data:{session}}=await db.auth.getSession();
