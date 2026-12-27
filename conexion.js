@@ -81,13 +81,13 @@ const guardar=(c,salida,caballos,id)=>rpc('guardar_carrera',{p_id:id,p_hipodromo
 cargar=()=>{const t=+V('ct'),r=+V('cr'),f=V('cf'),h=V('ch'),lista=[];
  for(let i=0;i<14;i++){const c=['n','j','e'].map(x=>V(x+i).replace(/[<>&"]/g,''));if(c[0]){if(lista.length!=i)return say('No dejes números vacíos en el medio.');lista.push(c)}}
  if(!f||!h||lista.length<2)return say('Indica fecha, hora y al menos 2 caballos.');
- const c=carr[t+'-'+r],sigue=c&&c.estado=='abierta'&&new Date(c.salida)>new Date();
+ const c=editando?carr[editando]:carr[t+'-'+r],sigue=c&&c.estado=='abierta'&&(!!editando||new Date(c.salida)>new Date());
  const dist=V('cd'),sup=V('cs');
  if(!(+dist>0)||!sup)return say('Indica la distancia y la superficie.');
  const salida=+new Date(f+'T'+h);
  if(Object.values(carr).some(x=>x.estado=='abierta'&&x.hipodromo==T[t]&&+new Date(x.salida)==salida&&!(sigue&&x.id==c.id)))return say('Ya hay una carrera a esa hora en ese hipódromo.');
  if(guardando)return;guardando=true;
- db.rpc('guardar_carrera',{p_id:sigue?c.id:null,p_hipodromo:T[t],p_numero:r,p_salida:new Date(f+'T'+h).toISOString(),p_caballos:lista}).then(g=>g.error?error(g.error):rpc('poner_pista',{p_carrera:g.data,p_pista:dist+' mts '+sup.toLowerCase()},'Carrera guardada.')).finally(()=>guardando=false)};
+ db.rpc('guardar_carrera',{p_id:sigue?c.id:null,p_hipodromo:T[t],p_numero:r,p_salida:new Date(f+'T'+h).toISOString(),p_caballos:lista}).then(g=>g.error?error(g.error):rpc('poner_pista',{p_carrera:g.data,p_pista:dist+' mts '+sup.toLowerCase()},'Carrera guardada.')).finally(()=>{guardando=false;editando=null})};
 mover=min=>{const c=carr[V('ht')+'-'+V('hr')];if(!c||c.estado!='abierta')return say('Esa carrera no está abierta.');
  let d=new Date(c.salida);if(min)d=new Date(+d+min*60000);else{if(!V('hh'))return say('Indica la hora.');const [H_,M_]=V('hh').split(':');d.setHours(+H_,+M_,0,0)}
  guardar(c,d.toISOString(),c.caballos,c.id)};
@@ -120,3 +120,32 @@ draw=()=>{dibujar();$('foot').hidden=!adm;
  if(S.age&&!perfil)$('who').innerHTML='<div class="row"><button class="go brillo" onclick="ir(\'entrar\')">Ingresar</button><button class="go brillo" onclick="ir(\'registro\')">Registrarme</button></div>'};
 draw();
 
+
+// lápiz para editar una carrera ya cargada
+let editando=null;
+const listaBase=carreras,irBase=go;
+carreras=()=>listaBase().replace(/<button onclick="eliminar\('([^']+)'\)">/g,(m,k)=>(carr[k]&&carr[k].estado=='abierta'?`<button onclick="editar('${k}')">✏️ Editar</button> `:'')+m);
+go=v=>{editando=null;irBase(v)};
+function editar(k){const x=carr[k],d=new Date(x.salida),pista=(x.pista||'').split(' mts ');
+ $('ct').value=T.indexOf(x.hipodromo);$('cr').value=x.numero;$('cf').value=d.toLocaleDateString('en-CA');$('ch').value=d.toTimeString().slice(0,5);
+ $('cd').value=pista[0]||'';$('cs').value=[...$('cs').options].map(o=>o.value).find(o=>o.toLowerCase()==pista[1])||'';
+ for(let i=0;i<14;i++)['n','j','e'].forEach((l,j)=>$(l+i).value=(x.caballos[i]||[])[j]||'');
+ editando=k;$('ct').scrollIntoView();say('Editando. Cambia lo que necesites y toca Cargar carrera para guardar.');aviso('✏️ Editando la carrera. Toca Cargar carrera para guardar.')}
+
+// olvidé mi contraseña (por WhatsApp) y cambio de clave
+const WHATSAPP='584146009235'; // número del administrador
+let temporal=null;
+function olvide(){const c=V('em').replace(/\D/g,'');
+ location.href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Hola, olvidé mi contraseña de Exaggerator.'+(c?' Mi cédula es '+c+'.':''))}
+async function cambiarClave(){const p=V('nueva');if(p.length<8)return say('La clave debe tener 8 caracteres o más.');
+ const r=await db.auth.updateUser({password:p});if(r.error)return error(r.error);$('nueva').value='';say('Contraseña cambiada.');aviso('✅ Contraseña cambiada.')}
+async function darClave(){const ced=V('rced').replace(/\D/g,''),u=Object.values(S.u).find(x=>x.ci==ced);
+ if(!u)return say('No hay un cliente con esa cédula.');
+ if(!confirmar('k'+ced,u.n+', teléfono '+u.t+'. Confirma que te escribió desde ese número y toca otra vez.'))return;
+ const clave=[...crypto.getRandomValues(new Uint32Array(8))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
+ const r=await db.rpc('clave_temporal',{p_cedula:ced,p_clave:clave});if(r.error)return error(r.error);
+ temporal={n:u.n,t:u.t,clave};draw()}
+const cuentaPrevia=P.cuenta,ofiPrevia=P.ofi;
+P.cuenta=()=>cuentaPrevia()+(perfil?'<div class="box"><h3>Cambiar contraseña</h3><input id="nueva" type="password" placeholder="Nueva contraseña (8 o más)"><button class="go" onclick="cambiarClave()">Cambiar</button></div>'
+ :modo=='entrar'?'<button onclick="olvide()">Olvidé mi contraseña</button>':'');
+P.ofi=()=>ofiPrevia()+(adm?`<div class="box"><h3>Clave temporal para un cliente</h3><input id="rced" inputmode="numeric" placeholder="Cédula del cliente"><button class="go" onclick="darClave()">Generar clave</button>${temporal?`<p>${esc(temporal.n)}: <b>${temporal.clave}</b></p><a style="color:var(--sun)" target="_blank" href="https://wa.me/58${temporal.t.slice(1)}?text=${encodeURIComponent('Tu clave temporal de Exaggerator es '+temporal.clave+'. Entra y cámbiala en Mi cuenta.')}">Enviar por WhatsApp</a>`:''}</div>`:'');
