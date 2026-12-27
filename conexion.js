@@ -50,7 +50,10 @@ const correo=ced=>ced+'@'+DOMINIO;
 const cuentaBase=P.cuenta,ofiBase=P.ofi;
 let modo='entrar';
 const ir=m=>{modo=m;go('cuenta')};
-P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):modo=='entrar'?`<div class="box"><h2>Ingresar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Ingresar</button></div>`:`<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
+// Algunos teléfonos abren un "teclado seguro" que se traba en las casillas de clave.
+// Se usa una casilla de texto con los caracteres ocultos; si el navegador no puede ocultarlos, queda como clave normal.
+const CLAVE=window.CSS&&CSS.supports('-webkit-text-security','disc')?'type="text" style="-webkit-text-security:disc" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"':'type="password"';
+P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):modo=='entrar'?`<div class="box"><h2>Ingresar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" ${CLAVE} placeholder="Contraseña"><button class="go" onclick="entrar()">Ingresar</button></div>`:`<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" ${CLAVE} placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
 P.ofi=()=>adm?ofiBase():'<div class="box"><h2>Administrador</h2><p>Entra con la cuenta de administrador.</p></div>';
 async function entrar(){const r=await db.auth.signInWithPassword({email:correo(V('em').replace(/\D/g,'')),password:V('cl1')});if(r.error)return say('Cédula o contraseña incorrecta.');await traer(true);go('home')}
 reg=async()=>{const nombre=V('rn'),apellido=V('ra'),cedula=V('rc').replace(/\D/g,''),telefono=V('rt').replace(/\D/g,''),password=V('rp');
