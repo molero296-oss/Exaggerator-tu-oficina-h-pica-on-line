@@ -23,7 +23,7 @@ async function traer(forzar){
  for(const x of [...c].reverse()){const t=T.indexOf(x.hipodromo);if(t<0)continue;
   let k=t+'-'+x.numero;if(usadas[k])k+='-'+x.id;usadas[k]=1;porId[x.id]=k;carr[k]=x;
   const d=new Date(x.salida);
-  n.prog[k]={fecha:d.toLocaleDateString('en-CA'),hora:d.toTimeString().slice(0,5),h:x.caballos,ret:x.retirados,oculta:x.oculta};
+  n.prog[k]={fecha:d.toLocaleDateString('en-CA'),hora:d.toTimeString().slice(0,5),h:x.caballos,ret:x.retirados,pista:x.pista||'',oculta:x.oculta};
   if(x.estado!='abierta')n.races[k]=x.estado=='anulada'?'Anulada':x.llegada.map(g=>g.join('=')).join('-')}
  const otro=id=>{if(id&&!n.u[id])n.u[id]={n:'Otro jugador',s:0};return id};
  const poner=(x,u,v)=>{const k=porId[x.carrera];if(!k)return;const d=n.prog[k],t=+k.split('-')[0];
@@ -70,8 +70,8 @@ aceptar=id=>{if(!me())return go('cuenta');rpc('aceptar',{p_id:id,p_monto:Math.ro
 borrar=id=>rpc('eliminar_apuesta',{p_id:id},'Apuesta eliminada.');
 recargar=()=>{const tel=V('tel').replace(/\D/g,''),ref=V('ref'),b=V('bco'),m=Math.round(+V('amt')*100);
  if(!b||!/^\d{6}$/.test(ref))return say('Elige el banco y escribe los 6 números de referencia.');
- rpc('pedir_recarga',{p_monto:m,p_banco:`Desde ${b} a ${PM[pm][0]}`,p_telefono:tel,p_referencia:ref},'Recarga enviada. Espera la aprobación.').then(ok=>ok&&avisarTelegram())};
-retirar=()=>{const b=V('bco2');if(!b)return say('Elige el banco.');rpc('pedir_retiro',{p_monto:Math.round(+V('ret')*100),p_banco:b},'Retiro enviado.').then(ok=>ok&&avisarTelegram())};
+ rpc('pedir_recarga',{p_monto:m,p_banco:`Desde ${b} a ${PM[pm][0]}`,p_telefono:tel,p_referencia:ref},'Recarga enviada. Será verificada y aprobada en los próximos 3 minutos.').then(ok=>{if(ok){aviso('Recarga enviada. Será verificada y aprobada en los próximos 3 minutos.');avisarTelegram()}})};
+retirar=()=>{const b=V('bco2');if(!b)return say('Elige el banco.');rpc('pedir_retiro',{p_monto:Math.round(+V('ret')*100),p_banco:b},'Retiro enviado. Será verificado y aprobado en los próximos 3 minutos.').then(ok=>{if(ok){aviso('Retiro enviado. Será verificado y aprobado en los próximos 3 minutos.');avisarTelegram()}})};
 
 // administrador
 resolver=(id,ok)=>rpc('resolver',{p_id:id,p_aprobar:!!ok},'Listo.');
@@ -80,7 +80,9 @@ cargar=()=>{const t=+V('ct'),r=+V('cr'),f=V('cf'),h=V('ch'),lista=[];
  for(let i=0;i<14;i++){const c=['n','j','e'].map(x=>V(x+i).replace(/[<>&"]/g,''));if(c[0]){if(lista.length!=i)return say('No dejes números vacíos en el medio.');lista.push(c)}}
  if(!f||!h||lista.length<2)return say('Indica fecha, hora y al menos 2 caballos.');
  const c=carr[t+'-'+r],sigue=c&&c.estado=='abierta'&&new Date(c.salida)>new Date();
- guardar({hipodromo:T[t],numero:r},new Date(f+'T'+h).toISOString(),lista,sigue?c.id:null)};
+ const dist=V('cd'),sup=V('cs');
+ if(!(+dist>0)||!sup)return say('Indica la distancia y la superficie.');
+ db.rpc('guardar_carrera',{p_id:sigue?c.id:null,p_hipodromo:T[t],p_numero:r,p_salida:new Date(f+'T'+h).toISOString(),p_caballos:lista}).then(g=>g.error?error(g.error):rpc('poner_pista',{p_carrera:g.data,p_pista:dist+' mts '+sup.toLowerCase()},'Carrera guardada.'))};
 mover=min=>{const c=carr[V('ht')+'-'+V('hr')];if(!c||c.estado!='abierta')return say('Esa carrera no está abierta.');
  let d=new Date(c.salida);if(min)d=new Date(+d+min*60000);else{if(!V('hh'))return say('Indica la hora.');const [H_,M_]=V('hh').split(':');d.setHours(+H_,+M_,0,0)}
  guardar(c,d.toISOString(),c.caballos,c.id)};
