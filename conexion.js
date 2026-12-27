@@ -48,8 +48,9 @@ async function traer(forzar){
 const DOMINIO='exaggerator.vercel.app';
 const correo=ced=>ced+'@'+DOMINIO;
 const cuentaBase=P.cuenta,ofiBase=P.ofi;
-P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):`<div class="box"><h2>Entrar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Entrar</button></div>
-<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
+let modo='entrar';
+const ir=m=>{modo=m;go('cuenta')};
+P.cuenta=()=>perfil?cuentaBase().replace('S.me=null;save();draw()','salir()'):modo=='entrar'?`<div class="box"><h2>Ingresar</h2><input id="em" inputmode="numeric" placeholder="Cédula"><input id="cl1" type="password" placeholder="Contraseña"><button class="go" onclick="entrar()">Ingresar</button></div>`:`<div class="box"><h2>Regístrate</h2><input id="rn" placeholder="Nombre"><input id="ra" placeholder="Apellido"><input id="rc" inputmode="numeric" placeholder="Cédula"><input id="rt" inputmode="tel" placeholder="Teléfono (04XX...)"><input id="rp" type="password" placeholder="Contraseña (8 o más)"><button class="go" onclick="reg()">Crear cuenta</button></div>`;
 P.ofi=()=>adm?ofiBase():'<div class="box"><h2>Administrador</h2><p>Entra con la cuenta de administrador.</p></div>';
 async function entrar(){const r=await db.auth.signInWithPassword({email:correo(V('em').replace(/\D/g,'')),password:V('cl1')});if(r.error)return say('Cédula o contraseña incorrecta.');await traer(true);go('home')}
 reg=async()=>{const nombre=V('rn'),apellido=V('ra'),cedula=V('rc').replace(/\D/g,''),telefono=V('rt').replace(/\D/g,''),password=V('rp');
@@ -102,5 +103,9 @@ draw();setInterval(()=>traer(false),5000);
 
 // botón admin al pie: solo aparece en la cuenta de administrador
 const dibujar=draw;
-draw=()=>{dibujar();$('foot').hidden=!adm};
+draw=()=>{dibujar();$('foot').hidden=!adm;
+ // el botón "Registrarme" del menú abre el registro, no el ingreso
+ if(!perfil)for(const b of document.querySelectorAll('#nav button'))if(b.textContent.trim()=='Registrarme')b.onclick=()=>ir('registro');
+ // sin sesión: dos botones separados arriba
+ if(S.age&&!perfil)$('who').innerHTML='<div class="row"><button class="go" onclick="ir(\'entrar\')">Ingresar</button><button onclick="ir(\'registro\')">Registrarme</button></div>'};
 draw();
