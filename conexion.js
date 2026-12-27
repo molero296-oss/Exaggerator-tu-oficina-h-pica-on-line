@@ -97,3 +97,8 @@ liquidar=(k,tipo)=>{const c=carr[k];if(!tipo){if(confirmar('a'+k,'Toca Anular ot
 
 db.auth.onAuthStateChange(()=>setTimeout(()=>traer(true),0));
 draw();setInterval(()=>traer(false),5000);
+
+// botón admin al pie: solo aparece en la cuenta de administrador
+const dibujar=draw;
+draw=()=>{dibujar();$('foot').hidden=!adm};
+draw();
