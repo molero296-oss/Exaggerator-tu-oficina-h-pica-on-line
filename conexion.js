@@ -149,3 +149,25 @@ const cuentaPrevia=P.cuenta,ofiPrevia=P.ofi;
 P.cuenta=()=>cuentaPrevia()+(perfil?'<div class="box"><h3>Cambiar contraseña</h3><input id="nueva" type="password" placeholder="Nueva contraseña (8 o más)"><button class="go" onclick="cambiarClave()">Cambiar</button></div>'
  :modo=='entrar'?'<button onclick="olvide()">Olvidé mi contraseña</button>':'');
 P.ofi=()=>ofiPrevia()+(adm?`<div class="box"><h3>Clave temporal para un cliente</h3><input id="rced" inputmode="numeric" placeholder="Cédula del cliente"><button class="go" onclick="darClave()">Generar clave</button>${temporal?`<p>${esc(temporal.n)}: <b>${temporal.clave}</b></p><a style="color:var(--sun)" target="_blank" href="https://wa.me/58${temporal.t.slice(1)}?text=${encodeURIComponent('Tu clave temporal de Exaggerator es '+temporal.clave+'. Entra y cámbiala en Mi cuenta.')}">Enviar por WhatsApp</a>`:''}</div>`:'');
+
+// pegar gaceta: saca solo número, ejemplar, jinete y entrenador
+T.push('🇺🇸 Turf Paradise','🇺🇸 Delta Downs','🇺🇸 Mahoning Valley','🇺🇸 Parx Racing');
+function leerGaceta(texto){
+ const l=texto.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),res=[];
+ l.forEach((x,i)=>{if(!/^Stud\s*:/i.test(x))return;
+  // número: la primera línea de solo dígitos antes de "Stud:"
+  const num=[l[i-1],l[i-2],l[i-3]].find(v=>/^\d{1,2}[A-Z]?$/.test(v||''));
+  let p=i+2;while(p<l.length&&p<i+10&&!/^\d{2}(,\d)?$/.test(l[p]))p++;
+  if(!/^\d{2},\d$/.test(l[p]||''))return;
+  res.push({num:parseInt(num)||res.length+1,caballo:l[i+1],jinete:l[p-1],entrenador:(l[p+1]||'').split(/\s+\d{2}\/\d{2}\s/)[0]})});
+ return res}
+function usarGaceta(){const t=$('gac').value,h=leerGaceta(t).filter(c=>c.num>=1&&c.num<=14);
+ if(!h.length)return say('No encontré caballos. Copia desde el número del primero, incluyendo las líneas "Stud:".');
+ for(let i=0;i<14;i++)for(const x of ['n','j','e'])$(x+i).value='';
+ for(const c of h){$('n'+(c.num-1)).value=c.caballo;$('j'+(c.num-1)).value=c.jinete;$('e'+(c.num-1)).value=c.entrenador}
+ const m=t.match(/(\d{3,4})\s*metros/i),s=t.match(/\b(Arena|Grama)\b/i);
+ if(m)$('cd').value=m[1];if(s)$('cs').value=s[1][0].toUpperCase()+s[1].slice(1).toLowerCase();
+ const max=Math.max(...h.map(c=>c.num)),faltan=[...Array(max)].map((_,i)=>i+1).filter(n=>!h.some(c=>c.num==n));
+ const msg=h.length+' caballos copiados.'+(faltan.length?' Faltan los números: '+faltan.join(', ')+'.':'')+' Revisa antes de guardar.';say(msg);aviso(msg)}
+const dibujar2=draw;
+draw=()=>{dibujar2();if($('cs')&&!$('gac'))$('cs').insertAdjacentHTML('afterend','<textarea id="gac" rows="5" placeholder="Pega aquí el texto de la gaceta (una carrera)"></textarea><button class="go" onclick="usarGaceta()">Sacar datos de la gaceta</button>')};
