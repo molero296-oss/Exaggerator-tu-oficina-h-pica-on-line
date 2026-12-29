@@ -190,3 +190,45 @@ draw=()=>{dibujar3();
  const marca=document.createComment('');cajas[0].before(marca);
  for(const b of cajas.sort((a,b)=>primera(a)-primera(b)))marca.before(b);marca.remove()};
 draw();
+
+// ===== detalles visuales =====
+const estilo=document.createElement('style');
+estilo.textContent=`
+.saldo,#bar,.box button,td button{font-variant-numeric:tabular-nums}
+header #who{gap:12px!important}
+header .saldo{border:1px solid #c9a93e!important}
+header .rec summary{background:linear-gradient(180deg,#f7d46a,#d9a92b)!important;border:1px solid #ffe59a;box-shadow:0 2px 8px #0006}
+.contador{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid #8a7a2e;border-radius:99px;color:var(--sun);font-size:.68rem}
+body[data-v=pistas] #app>.box{padding:10px!important;margin:9px 0!important;border-top:2px solid #c9a93e;background:linear-gradient(180deg,#17553f,#10412f)}
+body[data-v=pistas] #app>.box h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px!important}
+.estado{font-size:.62rem;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid #ffffff55;color:#e8f2ec}
+.estado.ya{background:#f0b429;border-color:#f0b429;color:#10241d}
+body[data-v=pistas] #app>.box .row{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}
+body[data-v=pistas] #app>.box .row button{margin:0;width:100%;min-width:0;line-height:1.25;background:#ffffff0a;border:1px solid #ffffff22;box-shadow:none;color:#cfe0d6;animation:none}
+body[data-v=pistas] #app>.box .row button.prox{background:linear-gradient(180deg,#f7d46a,#d9a92b);border-color:#ffe59a;color:#10241d;font-weight:700;box-shadow:0 0 10px #f0c14b99}
+#bar svg *{stroke-width:1.6px!important;vector-effect:non-scaling-stroke}
+#bar button{position:relative}
+#bar button.activo{color:var(--sun)}
+#bar button.activo::before{content:'';position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--sun)}
+`;
+document.head.appendChild(estilo);
+const falta=ms=>{const m=Math.ceil((ms-Date.now())/60000);return m<60?m+' min':m<1440?Math.floor(m/60)+' h '+(m%60)+' min':Math.floor(m/1440)+' d'};
+function etiquetas(){
+ const cajas=[...document.querySelectorAll('#app > .box')].filter(b=>b.querySelector('h3'));
+ if(view!='pistas')return;
+ let activos=0;
+ for(const b of cajas){const h=b.querySelector('h3'),n=h.dataset.n||(h.dataset.n=h.textContent.trim());if(!T.includes(n))continue;
+  const s=Object.values(carr).filter(x=>x.hipodromo==n&&x.estado=='abierta'&&!x.oculta&&new Date(x.salida)>new Date()).map(x=>+new Date(x.salida));
+  if(!s.length)continue;activos++;const t=Math.min(...s),pronto=t-Date.now()<=15*60000;
+  let e=h.querySelector('.estado');if(!e){e=document.createElement('span');h.appendChild(e)}
+  e.className='estado'+(pronto?' ya':'');e.textContent=(pronto?'POR CERRAR · ':activos==1?'PRÓXIMA · ':'En ')+falta(t)}
+ const sub=document.querySelector('#app > small');
+ if(sub&&activos){let c=sub.querySelector('.contador');if(!c){c=document.createElement('span');c.className='contador';sub.appendChild(c)}
+  c.textContent=activos+(activos==1?' hipódromo activo':' hipódromos activos')}}
+const dibujar4=draw;
+draw=()=>{dibujar4();
+ if(view=='pistas')for(const x of document.querySelectorAll('#app > .box .row button')){const p=x.textContent.trim().split(/\s+/);if(p.length==2&&!x.querySelector('br'))x.innerHTML=p[0]+'<br>'+p[1]}
+ etiquetas();
+ const i={mis:2,his:3,cuenta:4}[view]; // el botón VS/Puestos cambia de modo, no es una pestaña activa
+ document.querySelectorAll('#bar button').forEach((x,j)=>x.classList.toggle('activo',j===i))};
+draw();setInterval(etiquetas,30000);
