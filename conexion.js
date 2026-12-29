@@ -390,6 +390,8 @@ draw=()=>{dibujar7();
 draw();
 
 // ===== retrospectos, resultados y reglas de retiro =====
+// encerrado en su propio bloque para que sus nombres no choquen con los de la página
+;(()=>{
 const RETIRO_MIN=300000; // 3.000 Bs en céntimos
 const slug=n=>n.normalize('NFD').replace(/[^a-zA-Z ]/g,'').trim().toLowerCase().replace(/ +/g,'-');
 const hipos=sel=>T.map((n,i)=>`<option value="${i}" ${i==sel?'selected':''}>${n}</option>`).join('');
@@ -435,3 +437,5 @@ P.home=()=>homeExtra()+'<button class="go" style="width:100%;margin-top:10px" on
 const retirarBase=retirar;
 retirar=()=>{if(Math.round(+V('ret')*100)<RETIRO_MIN){aviso('El retiro mínimo es 3.000 Bs.');return say('El retiro mínimo es 3.000 Bs.')}retirarBase()};
 draw();
+Object.assign(window,{verRetro,subirRetro,verResultados,sacarResultado,publicarResultado});
+})();
