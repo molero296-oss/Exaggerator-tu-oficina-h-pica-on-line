@@ -241,3 +241,20 @@ header .saldo{border:1.5px solid #ffd966!important;box-shadow:0 0 8px #ffcf4d80}
 header .rec summary{box-shadow:0 0 12px #ffd966cc!important}
 `;
 document.head.appendChild(brillo);
+
+// dorado metálico como el del logo
+const metal=document.createElement('style');
+metal.textContent=`
+:root{--oro:linear-gradient(115deg,#b08a2e 0%,#f3d775 18%,#fff6c4 30%,#d9b348 45%,#b9922f 60%,#ffe58f 76%,#fff3b8 84%,#bd9532 100%)}
+.estado,.estado.ya,.contador,header .rec summary,.go,body[data-v=pistas] #app>.box .row button.prox{
+ background:var(--oro) 0 0/220% 100%!important;color:#22190a!important;border:1px solid #fff0a8!important;font-weight:700;
+ box-shadow:0 0 9px #ffd966aa,inset 0 1px 0 #fffbe0!important;animation:destello 3.5s ease-in-out infinite alternate!important}
+body[data-v=pistas] #app>.box{border:2px solid transparent!important;
+ background:linear-gradient(180deg,#17553f,#10412f) padding-box,var(--oro) border-box!important;
+ box-shadow:0 0 10px #ffd966aa,0 0 22px #ffcf4d44!important}
+header .saldo{border:2px solid transparent!important;background:linear-gradient(#0f3b2b,#0f3b2b) padding-box,var(--oro) border-box!important}
+#bar{border-top:2px solid transparent!important;border-image:var(--oro) 1}
+#bar button.activo::before{background:var(--oro)}
+@keyframes destello{from{background-position:0 0}to{background-position:100% 0}}
+`;
+document.head.appendChild(metal);
