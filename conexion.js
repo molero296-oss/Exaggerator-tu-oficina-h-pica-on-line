@@ -325,3 +325,38 @@ draw=()=>{const abiertos=[...document.querySelectorAll('details.elige[open]')].m
  for(const id of abiertos)if($(id))$(id).open=true;
  if($('st'))$('st').value=montoVS};
 draw();
+
+// ===== entrada de VS: cartelera de duelos =====
+const carCss=document.createElement('style');
+carCss.textContent=`
+.franja{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.franja button{flex:none;margin:0!important;text-align:left;font-size:.7rem!important;padding:6px 10px!important;border:1px solid #ffd966!important;border-radius:10px;background:#0c3526!important;color:#fff}
+.franja b{display:block;color:#f7dc7a;font-size:.8rem}
+.cartel{margin:12px 0;border:2px solid transparent;border-radius:16px;overflow:hidden;background:linear-gradient(#0c3526,#0c3526) padding-box,var(--oro) border-box;box-shadow:0 0 12px #ffd96688}
+.cartel .frente{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;margin:0!important;border:0!important;border-radius:0;padding:14px 12px!important;color:#fff;text-align:left;text-shadow:0 1px 3px #000;background:linear-gradient(112deg,var(--a) 0 49.5%,#f7dc7a 49.5% 50.5%,var(--b) 50.5%)!important;box-shadow:none!important;animation:none!important}
+.cartel .frente>span:last-child{text-align:right;font-size:.7rem}
+.cartel .frente b{display:block;font-size:.95rem;line-height:1.2}
+.cartel .frente>span:last-child b{color:#f7dc7a;font-size:1.25rem}
+.cartel .escudo{width:44px;height:50px;font-size:1.1rem;text-shadow:none}
+.cartel .fichas{padding:8px}
+`;
+document.head.appendChild(carCss);
+const fondos=[['#163f7a','#7a1f27'],['#5a1d5e','#14563d'],['#7a4310','#1b2f63'],['#0f5960','#5c1f38']];
+const porCorrer=()=>Object.entries(carr).filter(([k,x])=>k.split('-').length==2&&x.estado=='abierta'&&!x.oculta&&new Date(x.salida)>new Date()).sort((a,b)=>new Date(a[1].salida)-new Date(b[1].salida));
+function irVS(t,r){mode='c';race={t,r};sel=null;montoVS='';go('jugar')}
+function cartelera(){
+ const lista=porCorrer(),claves=lista.map(a=>a[0]),pistas=[...new Set(claves.map(k=>+k.split('-')[0]))];
+ const duelos=S.bets.filter(b=>b.m=='c'&&b.st=='abierta'&&b.u!=S.me&&claves.includes(b.k));
+ return `<div class="vs-tit"><span class="escudo">VS</span><div><h2>Caballo contra caballo</h2><small>Escoge tu pelea</small></div></div>`+
+ (duelos.length?`<h3>Duelos esperando rival</h3><div class="franja">${duelos.map(b=>{const [t,r]=b.k.split('-');return `<button onclick="irVS(${t},${r})"><b>#${b.h2} vs #${b.h} • ${bs(b.a)}</b>${T[t]} • ${r}ª</button>`}).join('')}</div>`:'')+
+ (pistas.map((t,i)=>{const suyas=lista.filter(a=>+a[0].split('-')[0]==t),r=+suyas[0][0].split('-')[1],n=duelos.filter(b=>+b.k.split('-')[0]==t).length;
+  return `<div class="cartel"><button class="frente" style="--a:${fondos[i%4][0]};--b:${fondos[i%4][1]}" onclick="irVS(${t},${r})"><span><b>${T[t]}</b><small class="cuenta" data-t="${+new Date(suyas[0][1].salida)}">Faltan ${falta(+new Date(suyas[0][1].salida))}</small></span><span class="escudo">VS</span><span><b>${n}</b>${n==1?'duelo esperando':'duelos esperando'}</span></button><div class="fichas">${suyas.map(([k])=>{const q=+k.split('-')[1];return `<button onclick="irVS(${t},${q})">${q}ª ${ficha(k).hora}</button>`}).join('')}</div></div>`}).join('')||'<p class="m">No hay carreras abiertas en este momento.</p>')}
+const pistasBase=P.pistas;
+P.pistas=()=>mode=='c'?cartelera():pistasBase();
+setInterval(()=>{for(const e of document.querySelectorAll('.cuenta'))e.textContent='Faltan '+falta(+e.dataset.t)},30000);
+
+// ===== admin: borrar cualquier carrera abierta, también las repetidas =====
+const ofiAntes=P.ofi;
+P.ofi=()=>ofiAntes()+(adm?`<div class="box"><h3>Borrar carreras abiertas</h3>${Object.entries(carr).filter(([k,x])=>x.estado=='abierta'&&!x.oculta).sort((a,b)=>a[1].hipodromo.localeCompare(b[1].hipodromo)||a[1].numero-b[1].numero).map(([k,x],i,todas)=>{const d=new Date(x.salida),rep=todas.filter(([,y])=>y.hipodromo==x.hipodromo&&y.numero==x.numero&&new Date(y.salida).toDateString()==d.toDateString()).length>1,j=S.bets.filter(b=>b.k==k&&['abierta','casada'].includes(b.st)).length;
+ return `<p>${x.hipodromo}, ${x.numero}ª, ${d.toLocaleDateString('es-VE')} ${d.toTimeString().slice(0,5)}${rep?' <b style="color:var(--sun)">REPETIDA</b>':''}<br><small>${x.caballos.length} caballos, 1º: ${esc((x.caballos[0]||[])[0]||'-')}. Jugadas activas: ${j}</small> <button onclick="eliminar('${k}')">Eliminar</button></p>`}).join('')||'<p class="m">No hay carreras abiertas.</p>'}</div>`:'');
+draw();
