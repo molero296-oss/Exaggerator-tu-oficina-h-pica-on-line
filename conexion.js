@@ -258,3 +258,15 @@ header .saldo{border:2px solid transparent!important;background:linear-gradient(
 @keyframes destello{from{background-position:0 0}to{background-position:100% 0}}
 `;
 document.head.appendChild(metal);
+
+// nombre del cliente arriba del saldo
+const nombreCss=document.createElement('style');
+nombreCss.textContent=`header #who{flex-wrap:wrap!important;row-gap:4px!important}
+.cliente{width:100%;text-align:right;font-size:.75rem;font-weight:700;color:#f7dc7a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+document.head.appendChild(nombreCss);
+const dibujar5=draw;
+draw=()=>{dibujar5();
+ if(!perfil||!$('who').querySelector('.saldo'))return;
+ const e=document.createElement('div');e.className='cliente';
+ e.textContent='👤 '+perfil.nombre+' '+perfil.apellido;$('who').prepend(e)};
+draw();
