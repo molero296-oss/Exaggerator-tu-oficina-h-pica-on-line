@@ -347,10 +347,10 @@ function irVS(t,r){mode='c';race={t,r};sel=null;montoVS='';go('jugar')}
 function cartelera(){
  const lista=porCorrer(),claves=lista.map(a=>a[0]),pistas=[...new Set(claves.map(k=>+k.split('-')[0]))];
  const duelos=S.bets.filter(b=>b.m=='c'&&b.st=='abierta'&&b.u!=S.me&&claves.includes(b.k));
- return `<div class="vs-tit"><span class="escudo">VS</span><div><h2>Caballo contra caballo</h2><small>Escoge tu pelea</small></div></div>`+
+ return portada("Caballo contra caballo","Escoge tu pelea")+
  (duelos.length?`<h3>Duelos esperando rival</h3><div class="franja">${duelos.map(b=>{const [t,r]=b.k.split('-');return `<button onclick="irVS(${t},${r})"><b>#${b.h2} vs #${b.h} • ${bs(b.a)}</b>${T[t]} • ${r}ª</button>`}).join('')}</div>`:'')+
  (pistas.map((t,i)=>{const suyas=lista.filter(a=>+a[0].split('-')[0]==t),r=+suyas[0][0].split('-')[1],n=duelos.filter(b=>+b.k.split('-')[0]==t).length;
-  return `<div class="cartel"><button class="frente" style="--a:${fondos[i%4][0]};--b:${fondos[i%4][1]}" onclick="irVS(${t},${r})"><span><b>${T[t]}</b><small class="cuenta" data-t="${+new Date(suyas[0][1].salida)}">Faltan ${falta(+new Date(suyas[0][1].salida))}</small></span><span class="escudo">VS</span><span><b>${n}</b>${n==1?'duelo esperando':'duelos esperando'}</span></button><div class="fichas">${suyas.map(([k])=>{const q=+k.split('-')[1];return `<button onclick="irVS(${t},${q})">${q}ª ${ficha(k).hora}</button>`}).join('')}</div></div>`}).join('')||'<p class="m">No hay carreras abiertas en este momento.</p>')}
+  return `<div class="cartel"><button class="frente" style="--a:${fondos[t%4][0]};--b:${fondos[t%4][1]}" onclick="irVS(${t},${r})"><span><b>${T[t]}</b><small class="cuenta" data-t="${+new Date(suyas[0][1].salida)}">Faltan ${falta(+new Date(suyas[0][1].salida))}</small></span><span class="escudo">VS</span><span><b>${n}</b>${n==1?'duelo esperando':'duelos esperando'}</span></button><div class="fichas">${suyas.map(([k])=>{const q=+k.split('-')[1];return `<button onclick="irVS(${t},${q})">${q}ª ${ficha(k).hora}</button>`}).join('')}</div></div>`}).join('')||'<p class="m">No hay carreras abiertas en este momento.</p>')}
 const pistasBase=P.pistas;
 P.pistas=()=>mode=='c'?cartelera():pistasBase();
 setInterval(()=>{for(const e of document.querySelectorAll('.cuenta'))e.textContent='Faltan '+falta(+e.dataset.t)},30000);
@@ -359,4 +359,45 @@ setInterval(()=>{for(const e of document.querySelectorAll('.cuenta'))e.textConte
 const ofiAntes=P.ofi;
 P.ofi=()=>ofiAntes()+(adm?`<div class="box"><h3>Borrar carreras abiertas</h3>${Object.entries(carr).filter(([k,x])=>x.estado=='abierta'&&!x.oculta).sort((a,b)=>a[1].hipodromo.localeCompare(b[1].hipodromo)||a[1].numero-b[1].numero).map(([k,x],i,todas)=>{const d=new Date(x.salida),rep=todas.filter(([,y])=>y.hipodromo==x.hipodromo&&y.numero==x.numero&&new Date(y.salida).toDateString()==d.toDateString()).length>1,j=S.bets.filter(b=>b.k==k&&['abierta','casada'].includes(b.st)).length;
  return `<p>${x.hipodromo}, ${x.numero}ª, ${d.toLocaleDateString('es-VE')} ${d.toTimeString().slice(0,5)}${rep?' <b style="color:var(--sun)">REPETIDA</b>':''}<br><small>${x.caballos.length} caballos, 1º: ${esc((x.caballos[0]||[])[0]||'-')}. Jugadas activas: ${j}</small> <button onclick="eliminar('${k}')">Eliminar</button></p>`}).join('')||'<p class="m">No hay carreras abiertas.</p>'}</div>`:'');
+draw();
+
+// ===== caballo con jinete galopando, y los mismos colores en puestos =====
+const galopeCss=document.createElement('style');
+galopeCss.textContent=`
+.portada{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 8px;padding:6px 10px;border:2px solid transparent;border-radius:14px;overflow:hidden;background:linear-gradient(112deg,#163f7a 0 57%,#f7dc7a 57% 57.8%,#7a1f27 57.8%) padding-box,var(--oro) border-box;box-shadow:0 0 12px #ffd96688;text-shadow:0 1px 3px #000}
+.portada h2{margin:0!important;font-size:1.05rem!important;line-height:1.15;color:#fff}.portada small{font-size:.68rem;color:#f7dc7a}
+.galope{width:128px;height:88px;flex:none;filter:drop-shadow(0 0 4px #ffd96699)}
+.galope .cuerpo{animation:brinco .5s ease-in-out infinite alternate}
+.galope .pata{animation:pata .5s ease-in-out infinite alternate}
+.galope .p2{animation-delay:-.12s}.galope .p3{animation-direction:alternate-reverse}.galope .p4{animation-direction:alternate-reverse;animation-delay:-.12s}
+.galope .suelo{stroke-dasharray:12 10;animation:suelo .35s linear infinite}
+@keyframes pata{from{transform:rotate(34deg)}to{transform:rotate(-34deg)}}
+@keyframes brinco{from{transform:translateY(1px)}to{transform:translateY(-3px)}}
+@keyframes suelo{to{stroke-dashoffset:22}}
+@media (prefers-reduced-motion:reduce){.galope *{animation:none!important}}
+body[data-v=pistas] #app>.box{overflow:hidden}
+body[data-v=pistas] #app>.box h3{margin:-10px -10px 9px!important;padding:10px;color:#fff;text-shadow:0 1px 3px #000;background:linear-gradient(112deg,var(--a) 0 56%,#f7dc7a 56% 56.8%,var(--b) 56.8%)}
+body[data-v=pistas] #app>.box .estado{text-shadow:none}
+`;
+document.head.appendChild(galopeCss);
+const pata=(n,x,y,c)=>`<g class="pata p${n}" style="transform-origin:${x}px ${y}px"><path d="M${x} ${y}l${n<3?-5:5} 15 ${n<3?-2:2} 14" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const galope=()=>`<svg class="galope" viewBox="0 0 128 88" aria-hidden="true">
+<path class="suelo" d="M4 84h120" stroke="#f7dc7a" stroke-width="2" fill="none"/>
+<g class="cuerpo">${pata(2,42,52,'#8a6420')}${pata(4,82,52,'#8a6420')}
+<path d="M34 42C22 38 14 44 5 56c11-4 16-7 27-5z" fill="#b98c2c"/>
+<path d="M32 40c9-7 24-4 36-4 7 0 11-6 17-14 4-6 9-9 13-9l1-7 5 7 13 13c2 3 0 7-4 7l-12-4c-4 8-7 20-15 27-7 6-18 3-30 4-13 1-26-1-28-9-1-5 1-9 4-11z" fill="#e2bb4e" stroke="#fff3b8" stroke-width="1"/>
+<circle cx="103" cy="18" r="1.6" fill="#22190a"/>
+${pata(1,36,52,'#d4a93c')}${pata(3,76,54,'#d4a93c')}
+<path d="M55 37h19v8H58z" fill="#fff"/>
+<path d="M62 40l-4-13 13 2 2 9-4 12" fill="none" stroke="#f2f2f2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M57 29c3-11 12-16 23-14l-3 10-11 7z" fill="#e11" stroke="#fff" stroke-width="1"/>
+<path d="M75 19l11 6 9-2" fill="none" stroke="#e11" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="84" cy="11" r="5.5" fill="#f1c7a0"/><path d="M78 10c0-9 13-9 13 0l4 1H78z" fill="#e11" stroke="#fff" stroke-width=".8"/>
+<path d="M95 23l13 2" stroke="#3a2a10" stroke-width="1.2" fill="none"/></g></svg>`;
+function portada(t,s){return `<div class="portada"><div><h2>${t}</h2><small>${s}</small></div>${galope()}</div>`}
+const dibujar7=draw;
+draw=()=>{dibujar7();
+ if(view!='pistas')return;
+ if(mode!='c'){const h=document.querySelector('#app > h2');if(h)h.outerHTML=portada('Juega tus puestos','Escoge tu carrera');
+  for(const x of document.querySelectorAll('#app > .box h3')){const t=T.indexOf(x.dataset.n||x.textContent.trim());if(t>=0){x.style.setProperty('--a',fondos[t%4][0]);x.style.setProperty('--b',fondos[t%4][1])}}}};
 draw();
