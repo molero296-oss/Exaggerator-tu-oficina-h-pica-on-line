@@ -270,3 +270,58 @@ draw=()=>{dibujar5();
  const e=document.createElement('div');e.className='cliente';
  e.textContent='👤 '+perfil.nombre+' '+perfil.apellido;$('who').prepend(e)};
 draw();
+
+// ===== diseño propio para caballo contra caballo =====
+const vsCss=document.createElement('style');
+vsCss.textContent=`
+.vs-tit{display:flex;gap:9px;align-items:center;margin:4px 0}.vs-tit h2{margin:0!important}.vs-tit small{display:block;opacity:.75;font-size:.7rem}
+.escudo{display:grid;place-items:center;flex:none;width:36px;height:40px;background:var(--oro);color:#22190a;font-weight:800;font-style:italic;font-size:.9rem;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);filter:drop-shadow(0 0 5px #ffd966)}
+.fichas{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}.fichas button{flex:none;margin:0!important;border-radius:99px;font-size:.74rem!important;padding:5px 11px!important;min-height:0!important}
+.fichas button.on{background:var(--oro)!important;color:#22190a!important;font-weight:700}
+.duelo-c{border:2px solid transparent;border-radius:14px;background:linear-gradient(#10412f,#10412f) padding-box,var(--oro) border-box;box-shadow:0 0 10px #ffd96677;margin:10px 0}
+.duelo-c header,.duelo-c .cab{display:block;font-size:.72rem;font-weight:700;padding:6px 10px;border:0}
+.lados{display:grid;grid-template-columns:1fr 1fr;position:relative}.lados>.escudo{position:absolute;left:50%;top:22px;transform:translateX(-50%);z-index:2}
+.lado{padding:8px 9px;min-width:0;color:#fff;text-shadow:0 1px 2px #000;background-image:linear-gradient(#0000008c,#000000a6)}
+.lado.der{text-align:right}.lado b{display:block;font-size:.8rem;line-height:1.2}.lado small{display:block;font-size:.62rem;opacity:.85}
+.seda{display:flex;gap:6px;align-items:center;margin-bottom:3px}.lado.der .seda{flex-direction:row-reverse}.seda svg{width:38px;height:36px}
+.seda i{font-style:normal;font-weight:800;border-radius:6px;padding:1px 8px;border:1px solid #fff8;text-shadow:none}
+.elige{padding:6px 8px 0}.elige summary{list-style:none;cursor:pointer;text-align:center;border-radius:9px;padding:8px 4px;font-weight:800;font-size:.76rem;background:var(--oro);color:#22190a}
+.elige summary::-webkit-details-marker{display:none}
+.elige .op{display:flex;gap:7px;align-items:center;width:100%;margin:3px 0 0!important;padding:4px 6px!important;font-size:.7rem!important;text-align:left;min-height:0!important}
+.op i{font-style:normal;font-weight:800;width:21px;height:23px;display:grid;place-items:center;border-radius:4px;flex:none}
+.dos{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.pon{display:flex;gap:6px;padding:8px}.pon input{flex:1;min-width:0;margin:0!important;padding:7px 9px!important;font-size:.85rem!important}.pon button{margin:0!important;padding:7px 18px!important;min-height:0!important}
+`;
+document.head.appendChild(vsCss);
+const colorDe=n=>C[(n-1)%C.length];
+const tintaDe=n=>{const h=colorDe(n).slice(1),f=h.length==3?[...h].map(x=>x+x).join(''):h,[r,g,b]=[0,2,4].map(i=>parseInt(f.substr(i,2),16));return r*.3+g*.6+b*.1>150?'#111':'#fff'};
+const seda=n=>`<svg viewBox="0 0 40 38" aria-hidden="true"><path d="M13 9 3 16l4 8 5-3v15h16V21l5 3 4-8-10-7q-7 5-14 0z" fill="${colorDe(n)}" stroke="#fff" stroke-width="1.5"/><path d="M20 17l1.8 4h4.2l-3.4 2.7 1.3 4.3-3.9-2.6-3.9 2.6 1.3-4.3-3.4-2.7h4.2z" fill="${tintaDe(n)}"/><path d="M14 7q6-9 12 0z" fill="${colorDe(n)}" stroke="#fff"/></svg>`;
+const numero=n=>`<i style="background:${colorDe(n)};color:${tintaDe(n)}">${n}</i>`;
+const lado=(n,arriba,der)=>{const c=hs(rk(race))[n-1];return `<div class="lado${der?' der':''}" style="background-color:${colorDe(n)}"><div class="seda">${seda(n)}${numero(n)}</div><small>${arriba}</small><b>${esc(c[0])}</b><small>J: ${esc(c[1]||'-')}</small></div>`};
+const elegir=(n,v)=>`<details class="elige" id="el-${v}"><summary>#${n} ${esc(hs(rk(race))[n-1][0])} ▾</summary>${vivos(rk(race)).map(x=>`<button class="op" onclick="escogerVS('${v}',${x})">${numero(x)}<span>${esc(hs(rk(race))[x-1][0])}</span></button>`).join('')}</details>`;
+let montoVS='';
+function escogerVS(v,n){if(v=='ca'){if(n==cb)cb=ca;ca=n}else{if(n==ca)ca=cb;cb=n}$('el-'+v).open=false;draw()}
+function apostarVS(){if(!(+V('st')>0))return say('Escribe el monto de tu apuesta.');publicar()}
+function irCarrera(t,r){race={t,r};sel=null;montoVS='';draw()}
+function vistaVS(){
+ const k=rk(race),d=ficha(k);
+ const abiertas_=Object.entries(carr).filter(([q,x])=>q.split('-').length==2&&x.estado=='abierta'&&!x.oculta&&new Date(x.salida)>new Date()).sort((a,b)=>new Date(a[1].salida)-new Date(b[1].salida)).map(([q])=>q.split('-').map(Number));
+ const pistas=[...new Set(abiertas_.map(a=>a[0]))],carreras_=abiertas_.filter(a=>a[0]==race.t);
+ const vv=vivos(k);if(!vv.includes(ca))ca=vv[0];if(!vv.includes(cb)||cb==ca)cb=vv.find(n=>n!=ca);
+ const l=S.bets.filter(b=>b.k==k&&b.m=='c'&&b.st=='abierta'&&b.u!=S.me);
+ const titulo=`${T[race.t]} • ${race.r}ª carrera - ${d.hora}`;
+ return `<button onclick="go('pistas')">Volver a hipódromos</button><div class="vs-tit"><span class="escudo">VS</span><div><h2>Caballo contra caballo</h2><small>Duelos directos • ${pistas.length} hipódromos activos</small></div></div>
+ <div class="fichas">${pistas.map(t=>`<button class="${t==race.t?'on':''}" onclick="irCarrera(${t},${abiertas_.find(a=>a[0]==t)[1]})">${T[t]}</button>`).join('')}</div>
+ <div class="fichas">${carreras_.map(([t,r])=>`<button class="${r==race.r?'on':''}" onclick="irCarrera(${t},${r})">${r}ª ${ficha(t+'-'+r).hora}</button>`).join('')}</div>
+ <div class="duelo-c"><div class="cab">${titulo} • Arma tu duelo</div><div class="lados">${lado(ca,'Tú juegas a')}<span class="escudo">VS</span>${lado(cb,'Contra',1)}</div>
+  <div class="dos">${elegir(ca,'ca')}${elegir(cb,'cb')}</div>
+  <div class="pon"><input id="st" type="number" inputmode="decimal" placeholder="Monto en Bs" aria-label="Monto en Bs" oninput="montoVS=this.value"><button class="go" onclick="apostarVS()">Apostar</button></div></div>
+ <h3>Duelos esperando rival</h3>${l.map((b,i)=>`<div class="duelo-c"><div class="cab">${titulo} • Duelo ${i+1} • ${bs(b.a)}</div><div class="lados">${lado(b.h,'El rival juega')}<span class="escudo">VS</span>${lado(b.h2,'Tú juegas',1)}</div><div class="pon"><input id="q${b.id}" type="number" inputmode="decimal" placeholder="Monto en Bs" aria-label="Monto en Bs"><button class="go" onclick="aceptar(${b.id})">Apostar</button></div></div>`).join('')||'<p class="m">Todavía no hay duelos. Arma el primero arriba.</p>'}`}
+const jugarBase=P.jugar;
+P.jugar=()=>mode=='c'?vistaVS():jugarBase();
+const dibujar6=draw;
+draw=()=>{const abiertos=[...document.querySelectorAll('details.elige[open]')].map(x=>x.id);dibujar6();
+ if(view!='jugar'||mode!='c')return;
+ for(const id of abiertos)if($(id))$(id).open=true;
+ if($('st'))$('st').value=montoVS};
+draw();
