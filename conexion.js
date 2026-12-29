@@ -232,3 +232,12 @@ draw=()=>{dibujar4();
  const i={mis:2,his:3,cuenta:4}[view]; // el botón VS/Puestos cambia de modo, no es una pestaña activa
  document.querySelectorAll('#bar button').forEach((x,j)=>x.classList.toggle('activo',j===i))};
 draw();setInterval(etiquetas,30000);
+
+// bordes dorados brillantes
+const brillo=document.createElement('style');
+brillo.textContent=`
+body[data-v=pistas] #app>.box{border:1.5px solid #ffd966!important;border-top-width:3px!important;box-shadow:0 0 8px #ffcf4d99,0 0 18px #ffcf4d40,inset 0 0 10px #ffcf4d26!important}
+header .saldo{border:1.5px solid #ffd966!important;box-shadow:0 0 8px #ffcf4d80}
+header .rec summary{box-shadow:0 0 12px #ffd966cc!important}
+`;
+document.head.appendChild(brillo);
