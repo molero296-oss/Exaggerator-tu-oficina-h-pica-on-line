@@ -157,7 +157,7 @@ function leerGaceta(texto){
  l.forEach((x,i)=>{if(!/^Stud\s*:/i.test(x))return;
   // número: la primera línea de solo dígitos antes de "Stud:"
   const num=[l[i-1],l[i-2],l[i-3]].find(v=>/^\d{1,2}[A-Z]?$/.test(v||''));
-  let p=i+2;while(p<l.length&&p<i+10&&!/^\d{2}(,\d)?$/.test(l[p]))p++;
+  let p=i+2;while(p<l.length&&p<i+10&&!/^\d{2},\d$/.test(l[p]))p++;
   if(!/^\d{2},\d$/.test(l[p]||''))return;
   res.push({num:parseInt(num)||res.length+1,caballo:l[i+1],jinete:l[p-1],entrenador:(l[p+1]||'').split(/\s+\d{2}\/\d{2}\s/)[0]})});
  return res}
@@ -170,4 +170,5 @@ function usarGaceta(){const t=$('gac').value,h=leerGaceta(t).filter(c=>c.num>=1&
  const max=Math.max(...h.map(c=>c.num)),faltan=[...Array(max)].map((_,i)=>i+1).filter(n=>!h.some(c=>c.num==n));
  const msg=h.length+' caballos copiados.'+(faltan.length?' Faltan los números: '+faltan.join(', ')+'.':'')+' Revisa antes de guardar.';say(msg);aviso(msg)}
 const dibujar2=draw;
-draw=()=>{dibujar2();if($('cs')&&!$('gac'))$('cs').insertAdjacentHTML('afterend','<textarea id="gac" rows="5" placeholder="Pega aquí el texto de la gaceta (una carrera)"></textarea><button class="go" onclick="usarGaceta()">Sacar datos de la gaceta</button>')};
+draw=()=>{dibujar2();if($('cs')&&!$('gac'))$('cs').insertAdjacentHTML('afterend','<textarea id="gac" rows="5" placeholder="Pega aquí el texto de la gaceta (una carrera)"></textarea><button class="go" onclick="usarGaceta()">Sacar datos de la gaceta</button> <button onclick="borrarCasillas()">🗑️ Borrar casillas</button>')};
+function borrarCasillas(){for(let i=0;i<14;i++)for(const x of ['n','j','e'])$(x+i).value='';$('gac').value='';editando=null;say('Casillas borradas.')}
