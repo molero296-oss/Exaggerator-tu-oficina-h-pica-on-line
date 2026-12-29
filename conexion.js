@@ -86,6 +86,8 @@ cargar=()=>{const t=+V('ct'),r=+V('cr'),f=V('cf'),h=V('ch'),lista=[];
  const dist=V('cd'),sup=V('cs');
  if(!(+dist>0)||!sup)return say('Indica la distancia y la superficie.');
  const salida=+new Date(f+'T'+h);
+ // no deja repetir el mismo número de carrera el mismo día
+ if(Object.values(carr).some(x=>x.estado=='abierta'&&!x.oculta&&x.hipodromo==T[t]&&+x.numero==r&&new Date(x.salida).toLocaleDateString('en-CA')==f&&!(sigue&&x.id==c.id)))return say('Esa carrera ya está cargada. Edítala o elimínala primero.');
  if(Object.values(carr).some(x=>x.estado=='abierta'&&x.hipodromo==T[t]&&+new Date(x.salida)==salida&&!(sigue&&x.id==c.id)))return say('Ya hay una carrera a esa hora en ese hipódromo.');
  if(guardando)return;guardando=true;
  db.rpc('guardar_carrera',{p_id:sigue?c.id:null,p_hipodromo:T[t],p_numero:r,p_salida:new Date(f+'T'+h).toISOString(),p_caballos:lista}).then(g=>g.error?error(g.error):rpc('poner_pista',{p_carrera:g.data,p_pista:dist+' mts '+sup.toLowerCase()},'Carrera guardada.')).finally(()=>{guardando=false;editando=null})};
@@ -176,4 +178,15 @@ draw=()=>{dibujar2();
  if($('n0'))for(let i=0;i<MAX_CAB;i++)if(!$('n'+i))$('n0').parentNode.insertAdjacentHTML('beforeend',`<b>${i+1}</b>`+['n','j','e'].map((c,x)=>`<input id="${c}${i}" aria-label="${['Ejemplar','Jinete','Entrenador'][x]} ${i+1}">`).join(''));
 if($('cs')&&!$('gac'))$('cs').insertAdjacentHTML('afterend','<textarea id="gac" rows="5" placeholder="Pega aquí el texto de la gaceta (una carrera)"></textarea><button class="go" onclick="usarGaceta()">Sacar datos de la gaceta</button> <button onclick="borrarCasillas()">🗑️ Borrar casillas</button>')};
 function borrarCasillas(){for(let i=0;i<MAX_CAB;i++)for(const x of ['n','j','e'])$(x+i).value='';$('gac').value='';editando=null;say('Casillas borradas.')}
+draw();
+
+// hipódromos ordenados por la carrera que sale primero
+const dibujar3=draw;
+draw=()=>{dibujar3();
+ const cajas=[...document.querySelectorAll('#app > .box')].filter(b=>b.querySelector('h3')&&T.includes(b.querySelector('h3').textContent.trim()));
+ if(cajas.length<2)return;
+ const primera=b=>{const n=b.querySelector('h3').textContent.trim();
+  return Math.min(...Object.values(carr).filter(x=>x.hipodromo==n&&x.estado=='abierta'&&!x.oculta&&new Date(x.salida)>new Date()).map(x=>+new Date(x.salida)),Number.MAX_SAFE_INTEGER)};
+ const marca=document.createComment('');cajas[0].before(marca);
+ for(const b of cajas.sort((a,b)=>primera(a)-primera(b)))marca.before(b);marca.remove()};
 draw();
