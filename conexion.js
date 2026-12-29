@@ -1,5 +1,6 @@
 // Conecta el diseño con Supabase: todo el dinero se calcula en el servidor
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const MAX_CAB=18; // caballos por carrera
 let perfil=null,carr={},ultimo='';
 const vacio=()=>({u:{},me:null,bets:[],req:[],races:{},prog:{},house:0,id:1,age:localStorage.getItem('exg-edad')?1:0});
 S=vacio();
@@ -79,7 +80,7 @@ retirar=()=>{const b=V('bco2');if(!b)return say('Elige el banco.');rpc('pedir_re
 resolver=(id,ok)=>rpc('resolver',{p_id:id,p_aprobar:!!ok},'Listo.');
 const guardar=(c,salida,caballos,id)=>rpc('guardar_carrera',{p_id:id,p_hipodromo:c.hipodromo,p_numero:c.numero,p_salida:salida,p_caballos:caballos},'Carrera guardada.');
 cargar=()=>{const t=+V('ct'),r=+V('cr'),f=V('cf'),h=V('ch'),lista=[];
- for(let i=0;i<14;i++){const c=['n','j','e'].map(x=>V(x+i).replace(/[<>&"]/g,''));if(c[0]){if(lista.length!=i)return say('No dejes números vacíos en el medio.');lista.push(c)}}
+ for(let i=0;i<MAX_CAB;i++){const c=['n','j','e'].map(x=>V(x+i).replace(/[<>&"]/g,''));if(c[0]){if(lista.length!=i)return say('No dejes números vacíos en el medio.');lista.push(c)}}
  if(!f||!h||lista.length<2)return say('Indica fecha, hora y al menos 2 caballos.');
  const c=editando?carr[editando]:carr[t+'-'+r],sigue=c&&c.estado=='abierta'&&(!!editando||new Date(c.salida)>new Date());
  const dist=V('cd'),sup=V('cs');
@@ -129,7 +130,7 @@ go=v=>{editando=null;irBase(v)};
 function editar(k){const x=carr[k],d=new Date(x.salida),pista=(x.pista||'').split(' mts ');
  $('ct').value=T.indexOf(x.hipodromo);$('cr').value=x.numero;$('cf').value=d.toLocaleDateString('en-CA');$('ch').value=d.toTimeString().slice(0,5);
  $('cd').value=pista[0]||'';$('cs').value=[...$('cs').options].map(o=>o.value).find(o=>o.toLowerCase()==pista[1])||'';
- for(let i=0;i<14;i++)['n','j','e'].forEach((l,j)=>$(l+i).value=(x.caballos[i]||[])[j]||'');
+ for(let i=0;i<MAX_CAB;i++)['n','j','e'].forEach((l,j)=>$(l+i).value=(x.caballos[i]||[])[j]||'');
  editando=k;$('ct').scrollIntoView();say('Editando. Cambia lo que necesites y toca Cargar carrera para guardar.');aviso('✏️ Editando la carrera. Toca Cargar carrera para guardar.')}
 
 // olvidé mi contraseña (por WhatsApp) y cambio de clave
@@ -161,14 +162,18 @@ function leerGaceta(texto){
   if(!/^\d{2},\d$/.test(l[p]||''))return;
   res.push({num:parseInt(num)||res.length+1,caballo:l[i+1],jinete:l[p-1],entrenador:(l[p+1]||'').split(/\s+\d{2}\/\d{2}\s/)[0]})});
  return res}
-function usarGaceta(){const t=$('gac').value,h=leerGaceta(t).filter(c=>c.num>=1&&c.num<=14);
+function usarGaceta(){const t=$('gac').value,h=leerGaceta(t).filter(c=>c.num>=1&&c.num<=MAX_CAB);
  if(!h.length)return say('No encontré caballos. Copia desde el número del primero, incluyendo las líneas "Stud:".');
- for(let i=0;i<14;i++)for(const x of ['n','j','e'])$(x+i).value='';
+ for(let i=0;i<MAX_CAB;i++)for(const x of ['n','j','e'])$(x+i).value='';
  for(const c of h){$('n'+(c.num-1)).value=c.caballo;$('j'+(c.num-1)).value=c.jinete;$('e'+(c.num-1)).value=c.entrenador}
  const m=t.match(/(\d{3,4})\s*metros/i),s=t.match(/\b(Arena|Grama)\b/i);
  if(m)$('cd').value=m[1];if(s)$('cs').value=s[1][0].toUpperCase()+s[1].slice(1).toLowerCase();
  const max=Math.max(...h.map(c=>c.num)),faltan=[...Array(max)].map((_,i)=>i+1).filter(n=>!h.some(c=>c.num==n));
  const msg=h.length+' caballos copiados.'+(faltan.length?' Faltan los números: '+faltan.join(', ')+'.':'')+' Revisa antes de guardar.';say(msg);aviso(msg)}
 const dibujar2=draw;
-draw=()=>{dibujar2();if($('cs')&&!$('gac'))$('cs').insertAdjacentHTML('afterend','<textarea id="gac" rows="5" placeholder="Pega aquí el texto de la gaceta (una carrera)"></textarea><button class="go" onclick="usarGaceta()">Sacar datos de la gaceta</button> <button onclick="borrarCasillas()">🗑️ Borrar casillas</button>')};
-function borrarCasillas(){for(let i=0;i<14;i++)for(const x of ['n','j','e'])$(x+i).value='';$('gac').value='';editando=null;say('Casillas borradas.')}
+draw=()=>{dibujar2();
+ // completa la tabla del admin hasta MAX_CAB filas
+ if($('n0'))for(let i=0;i<MAX_CAB;i++)if(!$('n'+i))$('n0').parentNode.insertAdjacentHTML('beforeend',`<b>${i+1}</b>`+['n','j','e'].map((c,x)=>`<input id="${c}${i}" aria-label="${['Ejemplar','Jinete','Entrenador'][x]} ${i+1}">`).join(''));
+if($('cs')&&!$('gac'))$('cs').insertAdjacentHTML('afterend','<textarea id="gac" rows="5" placeholder="Pega aquí el texto de la gaceta (una carrera)"></textarea><button class="go" onclick="usarGaceta()">Sacar datos de la gaceta</button> <button onclick="borrarCasillas()">🗑️ Borrar casillas</button>')};
+function borrarCasillas(){for(let i=0;i<MAX_CAB;i++)for(const x of ['n','j','e'])$(x+i).value='';$('gac').value='';editando=null;say('Casillas borradas.')}
+draw();
