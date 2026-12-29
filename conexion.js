@@ -155,7 +155,7 @@ P.ofi=()=>ofiPrevia()+(adm?`<div class="box"><h3>Clave temporal para un cliente<
 T.push('🇺🇸 Turf Paradise','🇺🇸 Delta Downs','🇺🇸 Mahoning Valley','🇺🇸 Parx Racing');
 function leerGaceta(texto){
  const l=texto.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),res=[];
- l.forEach((x,i)=>{if(!/^Stud\s*:/i.test(x))return;
+ l.forEach((x,i)=>{if(!/^(AE\s+)?Stud\s*:/i.test(x))return;
   // número: la primera línea de solo dígitos antes de "Stud:"
   const num=[l[i-1],l[i-2],l[i-3]].find(v=>/^\d{1,2}[A-Z]?$/.test(v||''));
   let p=i+2;while(p<l.length&&p<i+10&&!/^\d{2},\d$/.test(l[p]))p++;
