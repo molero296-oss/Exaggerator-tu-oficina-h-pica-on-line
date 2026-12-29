@@ -388,3 +388,50 @@ draw=()=>{dibujar7();
  if(mode!='c'){const h=document.querySelector('#app > h2');if(h)h.outerHTML=portada('Juega tus puestos','Escoge tu carrera');
   for(const x of document.querySelectorAll('#app > .box h3')){const t=T.indexOf(x.dataset.n||x.textContent.trim());if(t>=0){x.style.setProperty('--a',fondos[t%4][0]);x.style.setProperty('--b',fondos[t%4][1])}}}};
 draw();
+
+// ===== retrospectos, resultados y reglas de retiro =====
+const RETIRO_MIN=300000; // 3.000 Bs en céntimos
+const slug=n=>n.normalize('NFD').replace(/[^a-zA-Z ]/g,'').trim().toLowerCase().replace(/ +/g,'-');
+const hipos=sel=>T.map((n,i)=>`<option value="${i}" ${i==sel?'selected':''}>${n}</option>`).join('');
+const hoy=()=>new Date().toLocaleDateString('en-CA');
+let pdfs=null,resus=null,rf={t:0,f:hoy(),r:1,filas:[]};
+
+async function verRetro(){pdfs=null;go('retro');const r=await db.storage.from('retrospectos').list('',{limit:100});
+ if(r.error)return error(r.error);pdfs=r.data;draw()}
+P.retro=()=>{if(!pdfs)return '<div class="box">Cargando…</div>';
+ const l=T.map(n=>[n,pdfs.find(f=>f.name==slug(n)+'.pdf')]).filter(x=>x[1]);
+ return '<h2>Retrospectos</h2>'+(l.map(([n,f])=>`<div class="box"><h3>${n}</h3><small>Subido: ${new Date(f.updated_at).toLocaleDateString('es-VE')}</small><br><a href="${db.storage.from('retrospectos').getPublicUrl(f.name,{download:f.name}).data.publicUrl}"><button class="go">⬇️ Descargar PDF</button></a></div>`).join('')||'<div class="box">Todavía no hay retrospectos.</div>')};
+async function subirRetro(){const f=$('pdf').files[0];if(!f||f.type!='application/pdf')return say('Elige un archivo PDF.');
+ const r=await db.storage.from('retrospectos').upload(slug(T[+V('pdft')])+'.pdf',f,{upsert:true,contentType:'application/pdf'});
+ if(r.error)return error(r.error);$('pdf').value='';say('Retrospecto publicado.');aviso('✅ Retrospecto publicado.')}
+
+async function verResultados(){resus=null;go('resu');const r=await db.from('resultados').select('*').order('fecha',{ascending:false}).order('numero').limit(300);
+ if(r.error)return error(r.error);resus=r.data;draw()}
+const tabla=filas=>`<table><tr><th>Lugar</th><th>N°</th><th>Ejemplar</th><th>Ganador</th><th>Place</th><th>Show</th></tr>${filas.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.num)}</td><td>${esc(x.nombre)}</td><td>${esc(x.g)}</td><td>${esc(x.p)}</td><td>${esc(x.s)}</td></tr>`).join('')}</table>`;
+P.resu=()=>{if(!resus)return '<div class="box">Cargando…</div>';
+ return '<h2>Resultados</h2>'+(T.map(n=>{const l=resus.filter(x=>x.hipodromo==n);return l.length?`<details class="box"><summary><b>${n}</b></summary>${l.map(c=>`<h3>Carrera ${c.numero} · ${c.fecha.split('-').reverse().join('/')}</h3><div style="overflow-x:auto">${tabla(c.filas)}</div>`).join('')}</details>`:''}).join('')||'<div class="box">Todavía no hay resultados.</div>')};
+
+// cada línea: número, ejemplar y dividendos. Las líneas van en orden de llegada.
+function leerResultado(t){return t.split(/\r?\n/).map(l=>{const m=l.trim().match(/^(\d{1,2})\b[\s.\-)]*(.*?)((?:\s+(?:Bs\.?|\$)?\s*\d+[.,]\d+){0,3})$/i);
+ if(!m)return null;const d=m[3].match(/\d+[.,]\d+/g)||[],v=['','',''];d.forEach((x,i)=>v[3-d.length+i]=x);
+ return {num:m[1],nombre:m[2].trim(),g:v[0],p:v[1],s:v[2]}}).filter(Boolean)}
+const guardaRf=()=>{rf.t=+V('rt_h');rf.f=V('rt_f');rf.r=+V('rt_r');
+ rf.filas=rf.filas.map((x,i)=>Object.fromEntries(['num','nombre','g','p','s'].map(k=>[k,V('rf_'+k+i)])))};
+function sacarResultado(){guardaRf();rf.filas=leerResultado($('rtxt').value);if(!rf.filas.length)return say('No encontré filas. Cada línea debe empezar con el número del caballo.');draw();say('Revisa la tabla antes de publicar.')}
+async function publicarResultado(){guardaRf();if(!rf.f||!rf.r||!rf.filas.length)return say('Indica fecha, carrera y pega el resultado.');
+ const r=await db.from('resultados').upsert({hipodromo:T[rf.t],fecha:rf.f,numero:rf.r,filas:rf.filas});
+ if(r.error)return error(r.error);rf.filas=[];draw();say('Resultado publicado.');aviso('✅ Resultado publicado.')}
+
+const ofiExtra=P.ofi;
+P.ofi=()=>ofiExtra()+(adm?`<div class="box"><h3>Subir retrospecto</h3><select id="pdft">${hipos(0)}</select><input id="pdf" type="file" accept="application/pdf"><button class="go" onclick="subirRetro()">Publicar PDF</button></div>
+<div class="box"><h3>Cargar resultado</h3><small>Esto solo se muestra al cliente, no paga las jugadas.</small><select id="rt_h">${hipos(rf.t)}</select><input id="rt_f" type="date" value="${rf.f}"><input id="rt_r" type="number" min="1" value="${rf.r}" aria-label="Carrera">
+<textarea id="rtxt" rows="5" placeholder="Pega en orden de llegada. Ej:&#10;3 Gran Cacique 8,40 4,20 2,80&#10;1 Sol Llanero 3,60 2,40&#10;5 Brisa Marina 2,20"></textarea><button class="go" onclick="sacarResultado()">Armar tabla</button>
+${rf.filas.map((x,i)=>`<div class="row"><b>${i+1}</b>${['num','nombre','g','p','s'].map(k=>`<input id="rf_${k}${i}" value="${esc(x[k])}" aria-label="${k}" style="width:${k=='nombre'?'9em':'4em'}">`).join('')}</div>`).join('')}
+<button class="go" onclick="publicarResultado()">Publicar resultado</button></div>`:'');
+const homeExtra=P.home;
+P.home=()=>homeExtra()+'<button class="go" style="width:100%;margin-top:10px" onclick="verRetro()">📄 Retrospectos</button><button class="go" style="width:100%;margin-top:10px" onclick="verResultados()">🏆 Resultados</button>';
+
+// aviso al cliente; la regla de verdad está en el servidor (extras.sql)
+const retirarBase=retirar;
+retirar=()=>{if(Math.round(+V('ret')*100)<RETIRO_MIN){aviso('El retiro mínimo es 3.000 Bs.');return say('El retiro mínimo es 3.000 Bs.')}retirarBase()};
+draw();
